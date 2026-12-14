@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "FavoriteTrack": {
+      "title": "FavoriteTrack",
+      "description": "A user's liked Audius track saved to their cloud library.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "trackId": {
+          "type": "string",
+          "description": "Audius track identifier."
+        },
+        "title": {
+          "type": "string",
+          "description": "Track title."
+        },
+        "artistName": {
+          "type": "string",
+          "description": "Artist display name."
+        },
+        "artistHandle": {
+          "type": "string",
+          "description": "Artist handle."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Track genre such as Phonk or Funk."
+        },
+        "artworkUrl": {
+          "type": "string",
+          "description": "Cover artwork URL."
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Streaming audio URL."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Track duration in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when liked (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "trackId",
+        "title",
+        "artistName",
+        "artistHandle",
+        "genre",
+        "artworkUrl",
+        "streamUrl",
+        "durationSeconds",
+        "createdAt"
+      ]
+    },
+    "UserPlaylist": {
+      "title": "UserPlaylist",
+      "description": "A custom user-created playlist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Playlist name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional playlist description."
+        },
+        "coverArtworkUrl": {
+          "type": "string",
+          "description": "Cover artwork URL derived from playlist tracks."
+        },
+        "trackCount": {
+          "type": "integer",
+          "description": "Number of tracks in this playlist."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "coverArtworkUrl",
+        "trackCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlaylistTrack": {
+      "title": "PlaylistTrack",
+      "description": "A track entry inside a user playlist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "trackId": {
+          "type": "string",
+          "description": "Audius track identifier."
+        },
+        "title": {
+          "type": "string",
+          "description": "Track title."
+        },
+        "artistName": {
+          "type": "string",
+          "description": "Artist display name."
+        },
+        "artistHandle": {
+          "type": "string",
+          "description": "Artist handle."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Track genre."
+        },
+        "artworkUrl": {
+          "type": "string",
+          "description": "Cover artwork URL."
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Streaming audio URL."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Track duration in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added to playlist (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "trackId",
+        "title",
+        "artistName",
+        "artistHandle",
+        "genre",
+        "artworkUrl",
+        "streamUrl",
+        "durationSeconds",
+        "createdAt"
+      ]
+    },
+    "RecentPlay": {
+      "title": "RecentPlay",
+      "description": "A recently played track in user listening history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "trackId": {
+          "type": "string",
+          "description": "Audius track identifier."
+        },
+        "title": {
+          "type": "string",
+          "description": "Track title."
+        },
+        "artistName": {
+          "type": "string",
+          "description": "Artist display name."
+        },
+        "artistHandle": {
+          "type": "string",
+          "description": "Artist handle."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Track genre."
+        },
+        "artworkUrl": {
+          "type": "string",
+          "description": "Cover artwork URL."
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Streaming audio URL."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Track duration in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Initial server timestamp (FieldValue.serverTimestamp())."
+        },
+        "playedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Most recent playback server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "trackId",
+        "title",
+        "artistName",
+        "artistHandle",
+        "genre",
+        "artworkUrl",
+        "streamUrl",
+        "durationSeconds",
+        "createdAt",
+        "playedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/favorites/{trackId}": {
+      "schema": { "$ref": "#/entities/FavoriteTrack" },
+      "description": "User's liked tracks keyed by Audius trackId."
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/UserPlaylist" },
+      "description": "User's custom playlists."
+    },
+    "/users/{userId}/playlists/{playlistId}/tracks/{trackId}": {
+      "schema": { "$ref": "#/entities/PlaylistTrack" },
+      "description": "Tracks belonging to a specific user playlist."
+    },
+    "/users/{userId}/history/{trackId}": {
+      "schema": { "$ref": "#/entities/RecentPlay" },
+      "description": "User's recently played tracks keyed by Audius trackId."
+    }
+  }
+}
