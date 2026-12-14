@@ -226,7 +226,7 @@ fun PlaylistDetailScreen(
             EmptyStatePanel(
               icon = Icons.AutoMirrored.Rounded.QueueMusic,
               title = "This Playlist Is Empty",
-              subtitle = "Use the + playlist icon on any Phonk or Funk track to add songs here.",
+              subtitle = "Use the + playlist icon on any track to add songs here.",
             )
           }
         } else {

@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "PhonkWave"
+rootProject.name = "SoundPulse"
 
 include(":app")

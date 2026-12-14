@@ -117,7 +117,7 @@ fun ExploreScreen(
         )
         Spacer(Modifier.height(2.dp))
         Text(
-          text = "Search Audius or browse Phonk, Funk & global genres",
+          text = "Search tracks, artists & explore every genre",
           style = MaterialTheme.typography.bodySmall,
           color = MutedSlate,
         )
@@ -190,7 +190,7 @@ fun ExploreScreen(
               EmptyStatePanel(
                 icon = Icons.Rounded.Search,
                 title = "No Matches Found",
-                subtitle = "Try searching another Phonk producer, Funk rhythm, or track title.",
+                subtitle = "Try searching another artist, genre, or track title.",
               )
             }
           } else {
@@ -385,7 +385,7 @@ private fun GenreMatrixCard(
         modifier = Modifier.align(Alignment.TopEnd),
       ) {
         Text(
-          text = if (category.name.contains("PHONK") || category.name.contains("FUNK")) "HOT" else "LIVE",
+          text = "LIVE",
           style = MaterialTheme.typography.labelSmall,
           color = accent,
           fontWeight = FontWeight.Bold,

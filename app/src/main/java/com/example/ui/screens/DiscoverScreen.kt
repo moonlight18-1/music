@@ -117,12 +117,12 @@ fun DiscoverScreen(
       ) {
         Column {
           Text(
-            text = "PHONKWAVE",
+            text = "SOUNDPULSE",
             style = MaterialTheme.typography.headlineMedium,
             color = AcidLime,
           )
           Text(
-            text = "Audius Full-Track Stream",
+            text = "Full-Length Music Stream",
             style = MaterialTheme.typography.bodySmall,
             color = MutedSlate,
           )
@@ -143,11 +143,11 @@ fun DiscoverScreen(
     item {
       HeroBannerCard(
         homeState = homeState,
-        onPlayPhonk = { tracks ->
+        onPlayTrending = { tracks ->
           if (tracks.isNotEmpty()) onPlayQueue(tracks, 0)
         },
-        onPlayFunk = { tracks ->
-          if (tracks.isNotEmpty()) onPlayQueue(tracks, 0)
+        onShuffleAll = { tracks ->
+          if (tracks.isNotEmpty()) onPlayQueue(tracks.shuffled(), 0)
         },
       )
     }
@@ -212,8 +212,8 @@ fun DiscoverScreen(
               EmptyStatePanel(
                 icon = Icons.Rounded.Bolt,
                 title = "No ${selectedCategory.label} Tracks Found",
-                subtitle = "Try another genre wave or refresh the Audius discovery node.",
-                actionLabel = "Back to All Waves",
+                subtitle = "Try another genre or refresh the music feed.",
+                actionLabel = "All Genres",
                 onAction = { onSelectCategory(MusicCategory.ALL) },
               )
             }
@@ -282,6 +282,28 @@ fun DiscoverScreen(
         is UiState.Success -> {
           val feed = homeState.data
 
+          if (feed.trending.isNotEmpty()) {
+            item {
+              SectionHeader(
+                title = "Trending Worldwide",
+                subtitle = "Top full-length tracks streaming right now",
+                accent = CyberCyan,
+              )
+            }
+            itemsIndexed(feed.trending.take(10), key = { _, t -> "trending_top_${t.id}" }) { index, track ->
+              TrackRow(
+                track = track,
+                isCurrentTrack = currentTrackId == track.id,
+                isPlaying = isPlaying,
+                isLiked = sanitizeTrackId(track.id) in likedTrackIds,
+                onPlayClick = { onPlayQueue(feed.trending, index) },
+                onLikeClick = { onToggleLike(track) },
+                onAddToPlaylistClick = { onAddToPlaylist(track) },
+                modifier = Modifier.padding(horizontal = 16.dp),
+              )
+            }
+          }
+
           item {
             DualGenreSpotlightBanners(
               onPhonkClick = { onSelectCategory(MusicCategory.PHONK) },
@@ -292,8 +314,8 @@ fun DiscoverScreen(
           if (feed.phonkSpotlight.isNotEmpty()) {
             item {
               SectionHeader(
-                title = "Phonk & Drift Ignition",
-                subtitle = "Heavy cowbells, 808 distortion & street tempo",
+                title = "Phonk & Drift",
+                subtitle = "Heavy 808s, drift rhythms & street tempo",
                 accent = AcidLime,
                 onSeeAll = { onSelectCategory(MusicCategory.PHONK) },
               )
@@ -318,7 +340,7 @@ fun DiscoverScreen(
           if (feed.funkSpotlight.isNotEmpty()) {
             item {
               SectionHeader(
-                title = "Funk & Electro Groove",
+                title = "Funk & Groove",
                 subtitle = "Synth basslines, slap bounce & baile energy",
                 accent = HyperMagenta,
                 onSeeAll = { onSelectCategory(MusicCategory.FUNK) },
@@ -340,28 +362,6 @@ fun DiscoverScreen(
               }
             }
           }
-
-          if (feed.trending.isNotEmpty()) {
-            item {
-              SectionHeader(
-                title = "Trending Worldwide",
-                subtitle = "Top full tracks streaming right now",
-                accent = CyberCyan,
-              )
-            }
-            itemsIndexed(feed.trending, key = { _, t -> "trending_${t.id}" }) { index, track ->
-              TrackRow(
-                track = track,
-                isCurrentTrack = currentTrackId == track.id,
-                isPlaying = isPlaying,
-                isLiked = sanitizeTrackId(track.id) in likedTrackIds,
-                onPlayClick = { onPlayQueue(feed.trending, index) },
-                onLikeClick = { onToggleLike(track) },
-                onAddToPlaylistClick = { onAddToPlaylist(track) },
-                modifier = Modifier.padding(horizontal = 16.dp),
-              )
-            }
-          }
         }
       }
     }
@@ -371,10 +371,12 @@ fun DiscoverScreen(
 @Composable
 private fun HeroBannerCard(
   homeState: UiState<HomeFeedData>,
-  onPlayPhonk: (List<Track>) -> Unit,
-  onPlayFunk: (List<Track>) -> Unit,
+  onPlayTrending: (List<Track>) -> Unit,
+  onShuffleAll: (List<Track>) -> Unit,
 ) {
   val feed = (homeState as? UiState.Success)?.data
+  val combinedTracks =
+    feed?.let { (it.trending + it.phonkSpotlight + it.funkSpotlight).distinctBy { t -> t.id } }.orEmpty()
   Box(
     modifier =
       Modifier
@@ -386,7 +388,7 @@ private fun HeroBannerCard(
   ) {
     Image(
       painter = painterResource(id = R.drawable.img_hero_phonkwave_1797217804746),
-      contentDescription = "PhonkWave drift phonk hero banner",
+      contentDescription = "SoundPulse featured music banner",
       contentScale = ContentScale.Crop,
       modifier = Modifier.fillMaxSize(),
     )
@@ -409,7 +411,7 @@ private fun HeroBannerCard(
         color = AcidLime,
       ) {
         Text(
-          text = "LIVE AUDIUS STREAM",
+          text = "FEATURED STREAMS",
           style = MaterialTheme.typography.labelSmall,
           color = VoidBlack,
           fontWeight = FontWeight.Bold,
@@ -418,35 +420,35 @@ private fun HeroBannerCard(
       }
       Column {
         Text(
-          text = "Phonk & Funk\nOverdrive",
+          text = "Unlimited Music\nFull-Length Streams",
           style = MaterialTheme.typography.headlineSmall,
           color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
           Button(
-            onClick = { feed?.phonkSpotlight?.let(onPlayPhonk) },
-            enabled = feed != null && feed.phonkSpotlight.isNotEmpty(),
+            onClick = { feed?.trending?.let(onPlayTrending) },
+            enabled = feed != null && feed.trending.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = AcidLime, contentColor = VoidBlack),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.testTag("hero_play_phonk_button"),
+            modifier = Modifier.testTag("hero_play_trending_button"),
           ) {
             Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Play Phonk")
+            Text("Play Trending")
           }
           OutlinedButton(
-            onClick = { feed?.funkSpotlight?.let(onPlayFunk) },
-            enabled = feed != null && feed.funkSpotlight.isNotEmpty(),
+            onClick = { onShuffleAll(combinedTracks) },
+            enabled = combinedTracks.isNotEmpty(),
             border = BorderStroke(1.dp, HyperMagenta),
             colors = ButtonDefaults.outlinedButtonColors(
               containerColor = VoidBlack.copy(alpha = 0.65f),
               contentColor = HyperMagenta,
             ),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.testTag("hero_play_funk_button"),
+            modifier = Modifier.testTag("hero_shuffle_mix_button"),
           ) {
-            Text("Play Funk", fontWeight = FontWeight.Bold)
+            Text("Shuffle Mix", fontWeight = FontWeight.Bold)
           }
         }
       }

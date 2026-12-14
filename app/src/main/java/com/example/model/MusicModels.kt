@@ -25,7 +25,7 @@ enum class MusicCategory(
   val searchQuery: String,
   val tagline: String,
 ) {
-  ALL("All Waves", null, "phonk funk electronic", "Global Trending"),
+  ALL("All Genres", null, "electronic hip hop phonk funk", "Global Trending"),
   PHONK("Phonk", "Phonk", "phonk", "Bass & Cowbell"),
   DRIFT_PHONK("Drift Phonk", null, "drift phonk", "High-BPM Street"),
   BRAZILIAN_PHONK("Brazilian Phonk", null, "brazilian phonk", "Baile Distortion"),

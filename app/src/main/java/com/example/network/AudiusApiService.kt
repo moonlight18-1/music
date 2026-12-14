@@ -55,7 +55,7 @@ interface AudiusApiService {
     @Query("genre") genre: String? = null,
     @Query("time") time: String = "week",
     @Query("limit") limit: Int = 25,
-    @Query("app_name") appName: String = "PhonkWave",
+    @Query("app_name") appName: String = "SoundPulse",
   ): AudiusTracksResponse
 
   @GET
@@ -63,12 +63,12 @@ interface AudiusApiService {
     @Url fullUrl: String,
     @Query("query") query: String,
     @Query("limit") limit: Int = 25,
-    @Query("app_name") appName: String = "PhonkWave",
+    @Query("app_name") appName: String = "SoundPulse",
   ): AudiusTracksResponse
 
   @GET("v1/tracks/{trackId}")
   suspend fun getTrack(
     @Path("trackId") trackId: String,
-    @Query("app_name") appName: String = "PhonkWave",
+    @Query("app_name") appName: String = "SoundPulse",
   ): AudiusTracksResponse
 }

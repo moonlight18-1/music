@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -102,8 +104,9 @@ fun AuthScreen(
         Modifier
           .fillMaxWidth()
           .widthIn(max = 480.dp)
+          .verticalScroll(rememberScrollState())
           .systemBarsPadding()
-          .padding(horizontal = 24.dp, vertical = 32.dp),
+          .padding(horizontal = 24.dp, vertical = 24.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.Center,
     ) {
@@ -111,17 +114,17 @@ fun AuthScreen(
         shape = CircleShape,
         color = VoidBlack,
         border = BorderStroke(2.dp, AcidLime),
-        modifier = Modifier.size(96.dp),
+        modifier = Modifier.size(88.dp),
       ) {
         Image(
           painter = painterResource(id = R.drawable.ic_phonkwave_foreground_1797217803656),
-          contentDescription = "PhonkWave logo",
+          contentDescription = "SoundPulse logo",
           contentScale = ContentScale.Crop,
           modifier = Modifier.fillMaxSize().clip(CircleShape),
         )
       }
 
-      Spacer(Modifier.height(24.dp))
+      Spacer(Modifier.height(18.dp))
 
       Surface(
         shape = RoundedCornerShape(20.dp),
@@ -140,14 +143,14 @@ fun AuthScreen(
           )
           Spacer(Modifier.width(6.dp))
           Text(
-            text = "PHONK  •  FUNK  •  ELECTRONIC",
+            text = "ALL GENRES  •  FULL TRACKS  •  CLOUD SYNC",
             style = MaterialTheme.typography.labelSmall,
             color = CyberCyan,
           )
         }
       }
 
-      Spacer(Modifier.height(16.dp))
+      Spacer(Modifier.height(14.dp))
 
       Text(
         text = stringResource(R.string.sign_in_title),
@@ -156,7 +159,7 @@ fun AuthScreen(
         textAlign = TextAlign.Center,
       )
 
-      Spacer(Modifier.height(10.dp))
+      Spacer(Modifier.height(8.dp))
 
       Text(
         text = stringResource(R.string.sign_in_subtitle),
@@ -165,7 +168,7 @@ fun AuthScreen(
         textAlign = TextAlign.Center,
       )
 
-      Spacer(Modifier.height(28.dp))
+      Spacer(Modifier.height(22.dp))
 
       Surface(
         shape = RoundedCornerShape(18.dp),
@@ -230,6 +233,8 @@ fun AuthScreen(
             },
             onAuthCancelled = {
               isLoading = false
+              errorMessage =
+                "Google Sign-In was cancelled or failed app verification. Ensure a Google account is signed in on this device and the APK signing SHA-1 matches Firebase."
             },
           )
         },

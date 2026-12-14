@@ -33,7 +33,7 @@ private val CyberPhonkColorScheme =
     onError = VoidBlack,
   )
 
-val PhonkWaveShapes =
+val SoundPulseShapes =
   Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
@@ -42,11 +42,11 @@ val PhonkWaveShapes =
   )
 
 @Composable
-fun PhonkWaveTheme(content: @Composable () -> Unit) {
+fun SoundPulseTheme(content: @Composable () -> Unit) {
   MaterialTheme(
     colorScheme = CyberPhonkColorScheme,
     typography = Typography,
-    shapes = PhonkWaveShapes,
+    shapes = SoundPulseShapes,
     content = content,
   )
 }

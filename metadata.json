@@ -1,6 +1,6 @@
 {
-  "name": "PhonkWave",
-  "description": "Cyber Phonk & Funk music streaming app powered by the Audius API with Media3 background playback and Firebase cloud playlist sync.",
+  "name": "SoundPulse",
+  "description": "All-genre music streaming app powered by the Audius API with background playback, lockscreen controls, and cloud-synced playlists.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

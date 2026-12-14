@@ -95,7 +95,7 @@ import com.example.ui.theme.AcidLime
 import com.example.ui.theme.CarbonSurface
 import com.example.ui.theme.ElevatedGraphite
 import com.example.ui.theme.MutedSlate
-import com.example.ui.theme.PhonkWaveTheme
+import com.example.ui.theme.SoundPulseTheme
 import com.example.ui.theme.VoidBlack
 import com.example.viewmodel.CatalogViewModel
 import com.example.viewmodel.LibraryViewModel
@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    setContent { PhonkWaveTheme { AppContent() } }
+    setContent { SoundPulseTheme { AppContent() } }
   }
 }
 
@@ -179,7 +179,7 @@ fun AppContent() {
     AuthScreen(onAuthSuccess = {})
   } else {
     key(user.uid) {
-      PhonkWaveShell(
+      SoundPulseShell(
         user = user,
         onSignOut = {
           signOutUser(credentialManager = credentialManager, scope = scope)
@@ -190,7 +190,7 @@ fun AppContent() {
 }
 
 @Composable
-private fun PhonkWaveShell(
+private fun SoundPulseShell(
   user: FirebaseUser,
   onSignOut: () -> Unit,
 ) {

@@ -600,7 +600,7 @@ fun PlaylistFormDialog(
           value = name,
           onValueChange = { if (it.length <= 80) name = it },
           label = { Text("Playlist Name") },
-          placeholder = { Text("e.g., Night Drift Phonk") },
+          placeholder = { Text("e.g., Late Night Drive") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("playlist_name_input"),
         )
@@ -608,7 +608,7 @@ fun PlaylistFormDialog(
           value = description,
           onValueChange = { if (it.length <= 300) description = it },
           label = { Text("Description (optional)") },
-          placeholder = { Text("Heavy cowbells & electro funk") },
+          placeholder = { Text("Favorite beats & high-energy tracks") },
           maxLines = 3,
           modifier = Modifier.fillMaxWidth().testTag("playlist_description_input"),
         )

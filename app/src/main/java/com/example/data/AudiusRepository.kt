@@ -235,7 +235,7 @@ class AudiusRepository(
       durationSeconds = (duration ?: 0).coerceAtLeast(0),
       playCount = (playCount ?: 0L).coerceAtLeast(0L),
       artworkUrl = resolvedArtwork,
-      streamUrl = "$host/v1/tracks/$id/stream?app_name=PhonkWave",
+      streamUrl = "$host/v1/tracks/$id/stream?app_name=SoundPulse",
     )
   }
 

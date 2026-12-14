@@ -9,6 +9,8 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -125,6 +127,15 @@ fun onGoogleSignInClicked(
     } catch (e: GetCredentialCancellationException) {
       Log.w(AUTH_TAG, "Google Sign-In cancelled or dismissed: ${e.message}", e)
       onAuthCancelled()
+    } catch (e: NoCredentialException) {
+      Log.w(AUTH_TAG, "No Google credential available: ${e.message}", e)
+      onAuthError(
+        "No Google account credential available. Check that a Google account is signed in on this device and the APK signing key matches Firebase."
+      )
+    } catch (e: GetCredentialException) {
+      Log.e(AUTH_TAG, "Google Sign-In credential error (${e.type}): ${e.errorMessage}", e)
+      val detail = e.errorMessage?.toString()?.takeIf { it.isNotBlank() } ?: e.localizedMessage
+      onAuthError(detail ?: "Google Sign-In failed (${e.type}).")
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
