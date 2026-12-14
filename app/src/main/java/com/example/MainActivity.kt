@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -48,10 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +58,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,18 +70,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.example.auth.attemptAutoSignIn
-import com.example.auth.authStateFlow
-import com.example.auth.signOutUser
 import com.example.data.AudiusRepository
-import com.example.data.CloudLibraryRepository
+import com.example.data.LocalLibraryRepository
+import com.example.data.local.SoundPulseDatabase
 import com.example.model.Track
 import com.example.model.sanitizeTrackId
 import com.example.player.PlayerControllerManager
 import com.example.ui.components.AddToPlaylistSheet
 import com.example.ui.components.MiniPlayerBar
 import com.example.ui.components.PlaylistFormDialog
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.DiscoverScreen
 import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.LibraryScreen
@@ -93,17 +86,15 @@ import com.example.ui.screens.NowPlayingSheet
 import com.example.ui.screens.PlaylistDetailScreen
 import com.example.ui.theme.AcidLime
 import com.example.ui.theme.CarbonSurface
-import com.example.ui.theme.ElevatedGraphite
 import com.example.ui.theme.MutedSlate
 import com.example.ui.theme.SoundPulseTheme
 import com.example.ui.theme.VoidBlack
 import com.example.viewmodel.CatalogViewModel
 import com.example.viewmodel.LibraryViewModel
 import com.example.viewmodel.UiState
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.serialization.Serializable
 
 @Serializable data object DiscoverRoute
@@ -151,61 +142,21 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    setContent { SoundPulseTheme { AppContent() } }
+    setContent { SoundPulseTheme { SoundPulseShell() } }
   }
 }
 
 @Composable
-fun AppContent() {
+private fun SoundPulseShell() {
   val context = LocalContext.current
-  val scope = rememberCoroutineScope()
-  val credentialManager = remember(context) { CredentialManager.create(context) }
-  val currentUser by
-    Firebase.auth.authStateFlow().collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
-
-  LaunchedEffect(Unit) {
-    if (Firebase.auth.currentUser == null) {
-      attemptAutoSignIn(
-        context = context,
-        credentialManager = credentialManager,
-        scope = scope,
-        onFinished = {},
-      )
-    }
-  }
-
-  val user = currentUser
-  if (user == null) {
-    AuthScreen(onAuthSuccess = {})
-  } else {
-    key(user.uid) {
-      SoundPulseShell(
-        user = user,
-        onSignOut = {
-          signOutUser(credentialManager = credentialManager, scope = scope)
-        },
-      )
-    }
-  }
-}
-
-@Composable
-private fun SoundPulseShell(
-  user: FirebaseUser,
-  onSignOut: () -> Unit,
-) {
-  val context = LocalContext.current
-  val currentUserId = user.uid
 
   val catalogViewModel: CatalogViewModel =
     viewModel(
-      key = "catalog_$currentUserId",
       factory = viewModelFactory { initializer { CatalogViewModel(AudiusRepository()) } },
     )
 
   val libraryViewModel: LibraryViewModel =
     viewModel(
-      key = currentUserId,
       factory =
         viewModelFactory {
           initializer {
@@ -213,15 +164,28 @@ private fun SoundPulseShell(
               checkNotNull(this[APPLICATION_KEY]) {
                 "APPLICATION_KEY missing from CreationExtras"
               }
-            val databaseId = app.getString(R.string.firestore_database_id)
-            val db = FirebaseFirestore.getInstance(databaseId)
-            LibraryViewModel(CloudLibraryRepository(db), currentUserId)
+            val dao = SoundPulseDatabase.getInstance(app).libraryDao()
+            LibraryViewModel(LocalLibraryRepository(dao))
           }
         },
     )
 
+  val exportBackupLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+      if (uri != null) {
+        libraryViewModel.exportBackup(context.contentResolver, uri)
+      }
+    }
+
+  val importBackupLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+      if (uri != null) {
+        libraryViewModel.importBackup(context.contentResolver, uri)
+      }
+    }
+
   val playerManager =
-    remember(currentUserId) {
+    remember {
       PlayerControllerManager(
         context = context,
         onTrackChanged = { track -> libraryViewModel.recordPlay(track) },
@@ -470,8 +434,6 @@ private fun SoundPulseShell(
 
             composable<LibraryRoute> {
               LibraryScreen(
-                userDisplayName = user.displayName.orEmpty(),
-                userEmail = user.email.orEmpty(),
                 playlistsState = playlistsState,
                 favoritesState = favoritesState,
                 historyState = historyState,
@@ -485,7 +447,13 @@ private fun SoundPulseShell(
                 onPlayQueue = playQueueWithNotification,
                 onToggleLike = libraryViewModel::toggleFavorite,
                 onAddToPlaylist = { track -> pendingTrackForPlaylist = track },
-                onSignOut = onSignOut,
+                onExportBackup = {
+                  val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                  exportBackupLauncher.launch("soundpulse-backup-$stamp.json")
+                },
+                onImportBackup = {
+                  importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                },
                 contentPadding = screenPadding,
               )
             }
@@ -517,8 +485,8 @@ private fun SoundPulseShell(
                 onPlayQueue = playQueueWithNotification,
                 onToggleLike = libraryViewModel::toggleFavorite,
                 onAddToPlaylist = { track -> pendingTrackForPlaylist = track },
-                onRemoveTrack = { trackId, remaining ->
-                  libraryViewModel.removeTrackFromPlaylist(route.playlistId, trackId, remaining)
+                onRemoveTrack = { trackId, _ ->
+                  libraryViewModel.removeTrackFromPlaylist(route.playlistId, trackId)
                 },
                 contentPadding = screenPadding,
               )

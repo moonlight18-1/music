@@ -1,10 +1,6 @@
 package com.example.model
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.IgnoreExtraProperties
+import kotlinx.serialization.Serializable
 
 data class Track(
   val id: String,
@@ -40,11 +36,8 @@ enum class MusicCategory(
   POP("Pop", "Pop", "pop", "Top Melodies"),
 }
 
-@Keep
-@IgnoreExtraProperties
 data class FavoriteTrack(
-  @DocumentId val id: String = "",
-  val userId: String = "",
+  val id: String = "",
   val trackId: String = "",
   val title: String = "",
   val artistName: String = "",
@@ -53,7 +46,7 @@ data class FavoriteTrack(
   val artworkUrl: String = "",
   val streamUrl: String = "",
   val durationSeconds: Long = 0L,
-  val createdAt: Timestamp? = null,
+  val createdAtMs: Long = 0L,
 ) {
   fun toTrack(): Track =
     Track(
@@ -70,24 +63,18 @@ data class FavoriteTrack(
     )
 }
 
-@Keep
-@IgnoreExtraProperties
 data class UserPlaylist(
-  @DocumentId val id: String = "",
-  val userId: String = "",
+  val id: String = "",
   val name: String = "",
   val description: String = "",
   val coverArtworkUrl: String = "",
   val trackCount: Long = 0L,
-  val createdAt: Timestamp? = null,
-  val updatedAt: Timestamp? = null,
+  val createdAtMs: Long = 0L,
+  val updatedAtMs: Long = 0L,
 )
 
-@Keep
-@IgnoreExtraProperties
 data class PlaylistTrack(
-  @DocumentId val id: String = "",
-  val userId: String = "",
+  val id: String = "",
   val trackId: String = "",
   val title: String = "",
   val artistName: String = "",
@@ -96,7 +83,7 @@ data class PlaylistTrack(
   val artworkUrl: String = "",
   val streamUrl: String = "",
   val durationSeconds: Long = 0L,
-  val createdAt: Timestamp? = null,
+  val createdAtMs: Long = 0L,
 ) {
   fun toTrack(): Track =
     Track(
@@ -113,11 +100,8 @@ data class PlaylistTrack(
     )
 }
 
-@Keep
-@IgnoreExtraProperties
 data class RecentPlay(
-  @DocumentId val id: String = "",
-  val userId: String = "",
+  val id: String = "",
   val trackId: String = "",
   val title: String = "",
   val artistName: String = "",
@@ -126,8 +110,7 @@ data class RecentPlay(
   val artworkUrl: String = "",
   val streamUrl: String = "",
   val durationSeconds: Long = 0L,
-  val createdAt: Timestamp? = null,
-  val playedAt: Timestamp? = null,
+  val playedAtMs: Long = 0L,
 ) {
   fun toTrack(): Track =
     Track(
@@ -144,34 +127,53 @@ data class RecentPlay(
     )
 }
 
-fun Track.toSnapshotPayload(userId: String): Map<String, Any> =
-  mapOf(
-    "userId" to userId,
-    "trackId" to sanitizeTrackId(id),
-    "title" to title.trim().take(200).ifBlank { "Untitled Track" },
-    "artistName" to artistName.trim().take(150).ifBlank { "Unknown Artist" },
-    "artistHandle" to artistHandle.trim().take(100),
-    "genre" to genre.trim().take(80),
-    "artworkUrl" to artworkUrl.trim().take(600),
-    "streamUrl" to streamUrl.trim().take(600),
-    "durationSeconds" to durationSeconds.coerceIn(0, 86400).toLong(),
-    "createdAt" to FieldValue.serverTimestamp(),
-  )
+@Serializable
+data class LibraryBackup(
+  val version: Int = 1,
+  val exportedAtMs: Long = 0L,
+  val favorites: List<BackupTrack> = emptyList(),
+  val playlists: List<BackupPlaylist> = emptyList(),
+)
 
-fun Track.toHistoryCreatePayload(userId: String): Map<String, Any> =
-  toSnapshotPayload(userId) + mapOf("playedAt" to FieldValue.serverTimestamp())
+@Serializable
+data class BackupPlaylist(
+  val name: String,
+  val description: String = "",
+  val coverArtworkUrl: String = "",
+  val tracks: List<BackupTrack> = emptyList(),
+)
 
-fun Track.toHistoryUpdatePayload(): Map<String, Any> =
-  mapOf(
-    "title" to title.trim().take(200).ifBlank { "Untitled Track" },
-    "artistName" to artistName.trim().take(150).ifBlank { "Unknown Artist" },
-    "artistHandle" to artistHandle.trim().take(100),
-    "genre" to genre.trim().take(80),
-    "artworkUrl" to artworkUrl.trim().take(600),
-    "streamUrl" to streamUrl.trim().take(600),
-    "durationSeconds" to durationSeconds.coerceIn(0, 86400).toLong(),
-    "playedAt" to FieldValue.serverTimestamp(),
-  )
+@Serializable
+data class BackupTrack(
+  val trackId: String,
+  val title: String,
+  val artistName: String,
+  val artistHandle: String = "",
+  val genre: String = "",
+  val artworkUrl: String = "",
+  val streamUrl: String,
+  val durationSeconds: Long = 0L,
+) {
+  fun toTrack(): Track =
+    Track(
+      id = trackId,
+      title = title,
+      artistName = artistName,
+      artistHandle = artistHandle,
+      genre = genre,
+      mood = "",
+      durationSeconds = durationSeconds.toInt().coerceAtLeast(0),
+      playCount = 0L,
+      artworkUrl = artworkUrl,
+      streamUrl = streamUrl,
+    )
+}
+
+data class ImportSummary(
+  val playlistsProcessed: Int,
+  val tracksAdded: Int,
+  val favoritesAdded: Int,
+)
 
 fun sanitizeTrackId(rawId: String): String =
   rawId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128).ifBlank { "track" }

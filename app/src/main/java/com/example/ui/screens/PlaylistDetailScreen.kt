@@ -103,7 +103,7 @@ fun PlaylistDetailScreen(
       title = { Text("Delete Playlist?") },
       text = {
         Text(
-          "Delete \"${playlist.name}\" from your cloud library? This cannot be undone.",
+          "Delete \"${playlist.name}\" from your library? This cannot be undone.",
           color = MutedSlate,
         )
       },

@@ -19,11 +19,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
@@ -32,7 +33,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -82,8 +82,6 @@ private enum class LibraryTab(val label: String) {
 
 @Composable
 fun LibraryScreen(
-  userDisplayName: String,
-  userEmail: String,
   playlistsState: UiState<List<UserPlaylist>>,
   favoritesState: UiState<List<FavoriteTrack>>,
   historyState: UiState<List<RecentPlay>>,
@@ -95,7 +93,8 @@ fun LibraryScreen(
   onPlayQueue: (List<Track>, Int) -> Unit,
   onToggleLike: (Track) -> Unit,
   onAddToPlaylist: (Track) -> Unit,
-  onSignOut: () -> Unit,
+  onExportBackup: () -> Unit,
+  onImportBackup: () -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
 ) {
@@ -124,33 +123,63 @@ fun LibraryScreen(
     verticalArrangement = Arrangement.spacedBy(14.dp),
   ) {
     item {
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = "CLOUD LIBRARY",
-            style = MaterialTheme.typography.headlineMedium,
-          )
-          Text(
-            text = userDisplayName.ifBlank { userEmail.ifBlank { "Synced Google Account" } },
-            style = MaterialTheme.typography.bodySmall,
-            color = CyberCyan,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
-        IconButton(
-          onClick = onSignOut,
-          modifier = Modifier.minimumInteractiveComponentSize().testTag("sign_out_button"),
+      Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Text(
+          text = "LOCAL LIBRARY",
+          style = MaterialTheme.typography.headlineMedium,
+        )
+        Text(
+          text = "Saved on this device • Export or restore anytime",
+          style = MaterialTheme.typography.bodySmall,
+          color = CyberCyan,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-          Icon(
-            imageVector = Icons.AutoMirrored.Rounded.Logout,
-            contentDescription = stringResource(R.string.sign_out),
-            tint = HyperMagenta,
-          )
+          OutlinedButton(
+            onClick = onExportBackup,
+            border = BorderStroke(1.dp, CyberCyan.copy(alpha = 0.65f)),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("export_backup_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.FileUpload,
+              contentDescription = null,
+              tint = CyberCyan,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+              text = stringResource(R.string.export_backup),
+              color = CyberCyan,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+          OutlinedButton(
+            onClick = onImportBackup,
+            border = BorderStroke(1.dp, HyperMagenta.copy(alpha = 0.65f)),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("import_backup_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.FileDownload,
+              contentDescription = null,
+              tint = HyperMagenta,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+              text = stringResource(R.string.import_backup),
+              color = HyperMagenta,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
       }
     }

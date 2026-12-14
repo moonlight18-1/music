@@ -1,11 +1,13 @@
 package com.example.viewmodel
 
+import android.content.ContentResolver
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AudiusRepository
-import com.example.data.CloudLibraryRepository
 import com.example.data.HomeFeedData
+import com.example.data.LocalLibraryRepository
 import com.example.model.FavoriteTrack
 import com.example.model.MusicCategory
 import com.example.model.PlaylistTrack
@@ -13,8 +15,9 @@ import com.example.model.RecentPlay
 import com.example.model.Track
 import com.example.model.UserPlaylist
 import com.example.model.sanitizeTrackId
-import com.google.firebase.firestore.FirebaseFirestoreException
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface UiState<out T> {
   data object Loading : UiState<Nothing>
@@ -149,8 +153,7 @@ class CatalogViewModel(
 }
 
 class LibraryViewModel(
-  private val repository: CloudLibraryRepository,
-  private val currentUserId: String,
+  private val repository: LocalLibraryRepository,
 ) : ViewModel() {
 
   private val _toastMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -158,8 +161,8 @@ class LibraryViewModel(
 
   val favoritesState: StateFlow<UiState<List<FavoriteTrack>>> =
     repository
-      .observeFavorites(currentUserId)
-      .toUiStateFlow("Failed to sync liked tracks")
+      .observeFavorites()
+      .toUiStateFlow("Failed to load liked tracks")
       .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -168,8 +171,8 @@ class LibraryViewModel(
 
   val playlistsState: StateFlow<UiState<List<UserPlaylist>>> =
     repository
-      .observePlaylists(currentUserId)
-      .toUiStateFlow("Failed to sync playlists")
+      .observePlaylists()
+      .toUiStateFlow("Failed to load playlists")
       .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -178,8 +181,8 @@ class LibraryViewModel(
 
   val historyState: StateFlow<UiState<List<RecentPlay>>> =
     repository
-      .observeHistory(currentUserId)
-      .toUiStateFlow("Failed to sync play history")
+      .observeHistory()
+      .toUiStateFlow("Failed to load play history")
       .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -203,7 +206,7 @@ class LibraryViewModel(
 
   fun observePlaylistTracks(playlistId: String): Flow<UiState<List<PlaylistTrack>>> =
     repository
-      .observePlaylistTracks(currentUserId, playlistId)
+      .observePlaylistTracks(playlistId)
       .toUiStateFlow("Failed to load playlist tracks")
 
   fun isLiked(trackId: String): Boolean = sanitizeTrackId(trackId) in likedTrackIds.value
@@ -211,7 +214,7 @@ class LibraryViewModel(
   fun toggleFavorite(track: Track) {
     val currentlyLiked = isLiked(track.id)
     viewModelScope.launch {
-      repository.toggleFavorite(currentUserId, track, currentlyLiked).fold(
+      repository.toggleFavorite(track, currentlyLiked).fold(
         onSuccess = { nowLiked ->
           _toastMessages.tryEmit(
             if (nowLiked) "Saved to Liked Tracks" else "Removed from Liked Tracks"
@@ -230,10 +233,10 @@ class LibraryViewModel(
     initialTrack: Track? = null,
   ) {
     viewModelScope.launch {
-      repository.createPlaylist(currentUserId, name, description).fold(
+      repository.createPlaylist(name, description).fold(
         onSuccess = { newPlaylistId ->
           if (initialTrack != null) {
-            repository.addTrackToPlaylist(currentUserId, newPlaylistId, initialTrack).fold(
+            repository.addTrackToPlaylist(newPlaylistId, initialTrack).fold(
               onSuccess = {
                 _toastMessages.tryEmit("Created \"$name\" and added track")
               },
@@ -254,7 +257,7 @@ class LibraryViewModel(
 
   fun renamePlaylist(playlistId: String, name: String, description: String) {
     viewModelScope.launch {
-      repository.renamePlaylist(currentUserId, playlistId, name, description).fold(
+      repository.renamePlaylist(playlistId, name, description).fold(
         onSuccess = { _toastMessages.tryEmit("Playlist updated") },
         onFailure = { err ->
           _toastMessages.tryEmit(err.localizedMessage ?: "Unable to update playlist.")
@@ -265,7 +268,7 @@ class LibraryViewModel(
 
   fun deletePlaylist(playlistId: String, onDeleted: () -> Unit = {}) {
     viewModelScope.launch {
-      repository.deletePlaylist(currentUserId, playlistId).fold(
+      repository.deletePlaylist(playlistId).fold(
         onSuccess = {
           _toastMessages.tryEmit("Playlist deleted")
           onDeleted()
@@ -279,7 +282,7 @@ class LibraryViewModel(
 
   fun addTrackToPlaylist(playlistId: String, playlistName: String, track: Track) {
     viewModelScope.launch {
-      repository.addTrackToPlaylist(currentUserId, playlistId, track).fold(
+      repository.addTrackToPlaylist(playlistId, track).fold(
         onSuccess = { added ->
           _toastMessages.tryEmit(
             if (added) "Added to \"$playlistName\"" else "Already in \"$playlistName\""
@@ -295,10 +298,9 @@ class LibraryViewModel(
   fun removeTrackFromPlaylist(
     playlistId: String,
     trackId: String,
-    remainingTracks: List<Track>,
   ) {
     viewModelScope.launch {
-      repository.removeTrackFromPlaylist(currentUserId, playlistId, trackId, remainingTracks).fold(
+      repository.removeTrackFromPlaylist(playlistId, trackId).fold(
         onSuccess = { _toastMessages.tryEmit("Removed from playlist") },
         onFailure = { err ->
           _toastMessages.tryEmit(err.localizedMessage ?: "Unable to remove track.")
@@ -309,21 +311,69 @@ class LibraryViewModel(
 
   fun recordPlay(track: Track) {
     viewModelScope.launch {
-      repository.recordPlay(currentUserId, track)
+      repository.recordPlay(track)
+    }
+  }
+
+  fun exportBackup(contentResolver: ContentResolver, uri: Uri) {
+    viewModelScope.launch {
+      repository.exportBackupJson().fold(
+        onSuccess = { jsonText ->
+          try {
+            withContext(Dispatchers.IO) {
+              contentResolver.openOutputStream(uri)?.use { stream ->
+                stream.write(jsonText.toByteArray(Charsets.UTF_8))
+              } ?: throw IOException("Unable to open destination file.")
+            }
+            _toastMessages.tryEmit("Backup exported successfully")
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            Log.w(TAG, "Backup export failed", e)
+            _toastMessages.tryEmit(e.localizedMessage ?: "Failed to export backup file.")
+          }
+        },
+        onFailure = { err ->
+          _toastMessages.tryEmit(err.localizedMessage ?: "Failed to prepare backup data.")
+        },
+      )
+    }
+  }
+
+  fun importBackup(contentResolver: ContentResolver, uri: Uri) {
+    viewModelScope.launch {
+      try {
+        val rawJson =
+          withContext(Dispatchers.IO) {
+            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+              ?: throw IOException("Unable to read selected file.")
+          }
+        repository.importBackupJson(rawJson).fold(
+          onSuccess = { summary ->
+            _toastMessages.tryEmit(
+              "Imported ${summary.playlistsProcessed} playlists (${summary.tracksAdded} tracks) & ${summary.favoritesAdded} liked tracks"
+            )
+          },
+          onFailure = { err ->
+            Log.w(TAG, "Backup import failed", err)
+            _toastMessages.tryEmit("Invalid backup file: ${err.localizedMessage ?: "unable to parse JSON"}")
+          },
+        )
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.w(TAG, "Failed reading backup file", e)
+        _toastMessages.tryEmit(e.localizedMessage ?: "Failed to read backup file.")
+      }
     }
   }
 
   private fun <T> Flow<T>.toUiStateFlow(fallbackMessage: String): Flow<UiState<T>> =
     map<T, UiState<T>> { UiState.Success(it) }
       .catch { error ->
-        val firestoreError =
-          generateSequence(error) { it.cause }
-            .filterIsInstance<FirebaseFirestoreException>()
-            .firstOrNull()
-        if (firestoreError == null && error is CancellationException) throw error
-        val rootError = firestoreError ?: error
-        Log.w(TAG, fallbackMessage, rootError)
-        emit(UiState.Error(rootError.localizedMessage ?: fallbackMessage))
+        if (error is CancellationException) throw error
+        Log.w(TAG, fallbackMessage, error)
+        emit(UiState.Error(error.localizedMessage ?: fallbackMessage))
       }
 
   private companion object {
