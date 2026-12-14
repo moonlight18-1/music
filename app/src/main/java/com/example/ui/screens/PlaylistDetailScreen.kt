@@ -184,8 +184,8 @@ fun PlaylistDetailScreen(
           TrackArtwork(
             artworkUrl = playlist.coverArtworkUrl,
             contentDescription = "${playlist.name} artwork",
-            size = 148.dp,
-            cornerRadius = 20.dp,
+            size = 168.dp,
+            cornerRadius = 8.dp,
           )
           Spacer(Modifier.height(14.dp))
           Text(
@@ -238,7 +238,7 @@ fun PlaylistDetailScreen(
               Button(
                 onClick = { onPlayQueue(tracks, 0) },
                 colors = ButtonDefaults.buttonColors(containerColor = AcidLime, contentColor = VoidBlack),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.weight(1f).testTag("playlist_play_all_button"),
               ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
@@ -247,8 +247,8 @@ fun PlaylistDetailScreen(
               }
               OutlinedButton(
                 onClick = { onPlayQueue(tracks.shuffled(), 0) },
-                border = BorderStroke(1.dp, HyperMagenta),
-                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MutedSlate.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.weight(1f).testTag("playlist_shuffle_button"),
               ) {
                 Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = HyperMagenta)
@@ -279,7 +279,7 @@ fun PlaylistDetailScreen(
                   )
                 }
               },
-              modifier = Modifier.padding(horizontal = 16.dp),
+              modifier = Modifier.padding(horizontal = 10.dp),
             )
           }
         }

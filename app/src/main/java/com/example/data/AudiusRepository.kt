@@ -270,4 +270,7 @@ data class HomeFeedData(
   val trending: List<Track> = emptyList(),
   val phonkSpotlight: List<Track> = emptyList(),
   val funkSpotlight: List<Track> = emptyList(),
+  val popSpotlight: List<Track> = emptyList(),
+  val quickPicks: List<com.example.model.EditorialMix> = emptyList(),
+  val editorialPlaylists: List<com.example.model.EditorialMix> = emptyList(),
 )

@@ -42,6 +42,7 @@ data class PlayerUiState(
 class PlayerControllerManager(
   context: Context,
   private val onTrackChanged: (Track) -> Unit = {},
+  private val resolveTrack: suspend (Track) -> Track = { it },
 ) {
   private val appContext = context.applicationContext
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -121,17 +122,24 @@ class PlayerControllerManager(
   fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
     if (tracks.isEmpty()) return
     val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
-    val items = tracks.map { it.toMediaItem() }
     val selectedTrack = tracks[safeIndex]
     lastReportedTrackId = selectedTrack.id
     onTrackChanged(selectedTrack)
-    _uiState.update { it.copy(errorMessage = null) }
+    _uiState.update { it.copy(errorMessage = null, isBuffering = true) }
 
-    withController { mediaController ->
-      mediaController.setMediaItems(items, safeIndex, 0L)
-      mediaController.prepare()
-      mediaController.play()
-      syncStateFromController()
+    scope.launch {
+      val refreshedStart = runCatching { resolveTrack(selectedTrack) }.getOrDefault(selectedTrack)
+      val updatedTracks =
+        tracks.mapIndexed { idx, track ->
+          if (idx == safeIndex) refreshedStart else track
+        }
+      val items = updatedTracks.map { it.toMediaItem() }
+      withController { mediaController ->
+        mediaController.setMediaItems(items, safeIndex, 0L)
+        mediaController.prepare()
+        mediaController.play()
+        syncStateFromController()
+      }
     }
   }
 

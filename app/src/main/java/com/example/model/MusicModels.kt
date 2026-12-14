@@ -2,6 +2,11 @@ package com.example.model
 
 import kotlinx.serialization.Serializable
 
+enum class MusicSource(val label: String, val badge: String) {
+  TOP_HITS("Top Hits", "30s Preview"),
+  FULL_INDIE("Full Indie", "Full Track"),
+}
+
 data class Track(
   val id: String,
   val title: String,
@@ -13,27 +18,44 @@ data class Track(
   val playCount: Long,
   val artworkUrl: String,
   val streamUrl: String,
+  val albumTitle: String = "",
+) {
+  val isPreviewTrack: Boolean
+    get() = id.startsWith("dz_") || streamUrl.contains("dzcdn.net")
+}
+
+data class EditorialMix(
+  val id: String,
+  val title: String,
+  val subtitle: String,
+  val artworkUrl: String,
+  val deezerPlaylistId: Long? = null,
+  val category: MusicCategory? = null,
 )
 
 enum class MusicCategory(
   val label: String,
   val audiusGenre: String?,
   val searchQuery: String,
+  val deezerQuery: String,
   val tagline: String,
 ) {
-  ALL("All Genres", null, "electronic hip hop phonk funk", "Global Trending"),
-  PHONK("Phonk", "Phonk", "phonk", "Bass & Cowbell"),
-  DRIFT_PHONK("Drift Phonk", null, "drift phonk", "High-BPM Street"),
-  BRAZILIAN_PHONK("Brazilian Phonk", null, "brazilian phonk", "Baile Distortion"),
-  FUNK("Funk", "Funk", "funk", "Groove & Bounce"),
-  ELECTRO_FUNK("Electro Funk", null, "electro funk", "Synth Basslines"),
-  BRAZILIAN_FUNK("Brazilian Funk", null, "brazilian funk", "Mandelao & Baile"),
-  ELECTRONIC("Electronic", "Electronic", "electronic", "Club & Bass"),
-  HIP_HOP("Hip-Hop", "Hip-Hop/Rap", "hip hop rap", "808s & Bars"),
-  SYNTHWAVE("Synthwave", null, "synthwave retrowave", "Neon Midnight"),
-  LO_FI("Lo-Fi", "Lo-Fi", "lofi chill beats", "Late Study"),
-  ROCK("Rock", "Rock", "rock alt", "Guitars & Drive"),
-  POP("Pop", "Pop", "pop", "Top Melodies"),
+  ALL("All", null, "electronic hip hop phonk funk", "top hits", "Global Trending"),
+  TOP_CHARTS("Charts", null, "electronic pop hip hop", "top hits 2025", "Global Top 50"),
+  POP("Pop", "Pop", "pop", "the weeknd bruno mars taylor swift billie eilish", "Biggest Pop Hits"),
+  HIP_HOP("Hip-Hop", "Hip-Hop/Rap", "hip hop rap", "kendrick lamar drake travis scott metro boomin", "Rap & Trap"),
+  VPOP("V-Pop", null, "vietnam pop", "son tung mtp den vau mono hoang thuy linh", "Vietnamese Hits"),
+  KPOP("K-Pop", null, "kpop", "blackpink bts aespa newjeans jungkook", "K-Pop Rising"),
+  PHONK("Phonk", "Phonk", "phonk", "kordhell dvrst interworld hensonn phonk", "Bass & Drift"),
+  DRIFT_PHONK("Drift Phonk", null, "drift phonk", "dvrst sxmpra pharmacyst drift phonk", "High-BPM Street"),
+  BRAZILIAN_PHONK("Brazilian Phonk", null, "brazilian phonk", "brazilian phonk bibi babydoll dj", "Baile Distortion"),
+  FUNK("Funk", "Funk", "funk", "daft punk bruno mars uptown funk", "Groove & Bounce"),
+  ELECTRO_FUNK("Electro Funk", null, "electro funk", "electro funk kaytranada chromeo", "Synth Basslines"),
+  BRAZILIAN_FUNK("Brazilian Funk", null, "brazilian funk", "anitta mc kevinho brazilian funk", "Mandelao & Baile"),
+  ELECTRONIC("EDM", "Electronic", "electronic", "calvin harris david guetta fred again martin garrix", "Club & Festival"),
+  SYNTHWAVE("Synthwave", null, "synthwave retrowave", "kavinsky the midnight synthwave", "Neon Midnight"),
+  LO_FI("Chill", "Lo-Fi", "lofi chill beats", "lofi chillhop sleep study", "Focus & Relax"),
+  ROCK("Rock", "Rock", "rock alt", "arctic monkeys imagine dragons linkin park", "Rock Anthems"),
 }
 
 data class FavoriteTrack(

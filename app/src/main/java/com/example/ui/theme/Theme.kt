@@ -7,20 +7,20 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-private val CyberPhonkColorScheme =
+private val SoundPulseColorScheme =
   darkColorScheme(
     primary = AcidLime,
     onPrimary = VoidBlack,
     primaryContainer = ElevatedGraphite,
-    onPrimaryContainer = AcidLime,
-    secondary = HyperMagenta,
+    onPrimaryContainer = OffWhite,
+    secondary = AcidLimeMuted,
     onSecondary = VoidBlack,
     secondaryContainer = ElevatedGraphite,
-    onSecondaryContainer = HyperMagenta,
-    tertiary = CyberCyan,
+    onSecondaryContainer = OffWhite,
+    tertiary = LikedMint,
     onTertiary = VoidBlack,
     tertiaryContainer = ElevatedGraphite,
-    onTertiaryContainer = CyberCyan,
+    onTertiaryContainer = OffWhite,
     background = VoidBlack,
     onBackground = OffWhite,
     surface = CarbonSurface,
@@ -30,21 +30,21 @@ private val CyberPhonkColorScheme =
     outline = GraphiteStroke,
     outlineVariant = DimSlate,
     error = DangerCrimson,
-    onError = VoidBlack,
+    onError = OffWhite,
   )
 
 val SoundPulseShapes =
   Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
   )
 
 @Composable
 fun SoundPulseTheme(content: @Composable () -> Unit) {
   MaterialTheme(
-    colorScheme = CyberPhonkColorScheme,
+    colorScheme = SoundPulseColorScheme,
     typography = Typography,
     shapes = SoundPulseShapes,
     content = content,

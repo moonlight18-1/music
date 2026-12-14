@@ -3,7 +3,6 @@ package com.example.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,8 +35,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -70,16 +67,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import com.example.model.EditorialMix
 import com.example.model.Track
 import com.example.model.UserPlaylist
 import com.example.player.PlayerUiState
 import com.example.ui.theme.AcidLime
 import com.example.ui.theme.CarbonSurface
-import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.ElevatedGraphite
 import com.example.ui.theme.GraphiteStroke
-import com.example.ui.theme.HyperMagenta
 import com.example.ui.theme.MutedSlate
+import com.example.ui.theme.OffWhite
 import com.example.ui.theme.VoidBlack
 import java.util.Locale
 
@@ -97,7 +94,7 @@ fun TrackArtwork(
   artworkUrl: String,
   contentDescription: String,
   size: Dp,
-  cornerRadius: Dp = 12.dp,
+  cornerRadius: Dp = 8.dp,
   modifier: Modifier = Modifier,
 ) {
   val shape = RoundedCornerShape(cornerRadius)
@@ -108,8 +105,7 @@ fun TrackArtwork(
         .clip(shape)
         .background(
           Brush.linearGradient(listOf(ElevatedGraphite, CarbonSurface))
-        )
-        .border(1.dp, GraphiteStroke, shape),
+        ),
     contentAlignment = Alignment.Center,
   ) {
     if (artworkUrl.isNotBlank()) {
@@ -151,6 +147,45 @@ fun TrackArtwork(
 }
 
 @Composable
+fun EditorialMixCard(
+  mix: EditorialMix,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(
+    modifier =
+      modifier
+        .width(150.dp)
+        .clip(RoundedCornerShape(8.dp))
+        .clickable(onClick = onClick)
+        .testTag("mix_card_${mix.id}"),
+  ) {
+    TrackArtwork(
+      artworkUrl = mix.artworkUrl,
+      contentDescription = "${mix.title} cover",
+      size = 150.dp,
+      cornerRadius = 8.dp,
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+      text = mix.title,
+      style = MaterialTheme.typography.titleSmall,
+      color = OffWhite,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    Spacer(Modifier.height(2.dp))
+    Text(
+      text = mix.subtitle,
+      style = MaterialTheme.typography.bodySmall,
+      color = MutedSlate,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+    )
+  }
+}
+
+@Composable
 fun SpotlightTrackCard(
   track: Track,
   isCurrentTrack: Boolean,
@@ -158,91 +193,58 @@ fun SpotlightTrackCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val borderColor by
-    animateColorAsState(
-      targetValue = if (isCurrentTrack) AcidLime else GraphiteStroke,
-      label = "spotlightBorder",
-    )
-  Card(
+  Column(
     modifier =
       modifier
-        .width(164.dp)
-        .testTag("spotlight_card_${track.id}")
-        .clickable(onClick = onClick),
-    shape = RoundedCornerShape(18.dp),
-    colors = CardDefaults.cardColors(containerColor = CarbonSurface),
-    border = BorderStroke(if (isCurrentTrack) 1.5.dp else 1.dp, borderColor),
+        .width(150.dp)
+        .clip(RoundedCornerShape(8.dp))
+        .clickable(onClick = onClick)
+        .testTag("spotlight_card_${track.id}"),
   ) {
-    Column(modifier = Modifier.padding(10.dp)) {
-      Box(modifier = Modifier.fillMaxWidth()) {
-        TrackArtwork(
-          artworkUrl = track.artworkUrl,
-          contentDescription = "${track.title} cover art",
-          size = 144.dp,
-          cornerRadius = 14.dp,
-        )
+    Box(modifier = Modifier.size(150.dp)) {
+      TrackArtwork(
+        artworkUrl = track.artworkUrl,
+        contentDescription = "${track.title} cover art",
+        size = 150.dp,
+        cornerRadius = 8.dp,
+      )
+      if (isCurrentTrack) {
         Surface(
           shape = CircleShape,
-          color = if (isCurrentTrack) AcidLime else VoidBlack.copy(alpha = 0.82f),
+          color = AcidLime,
           modifier =
             Modifier
               .align(Alignment.BottomEnd)
               .padding(8.dp)
-              .size(36.dp),
+              .size(34.dp),
         ) {
           Box(contentAlignment = Alignment.Center) {
             Icon(
-              imageVector =
-                if (isCurrentTrack && isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-              contentDescription = "Play ${track.title}",
-              tint = if (isCurrentTrack) VoidBlack else AcidLime,
-              modifier = Modifier.size(20.dp),
+              imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
+              contentDescription = "Now playing",
+              tint = VoidBlack,
+              modifier = Modifier.size(18.dp),
             )
           }
         }
       }
-      Spacer(Modifier.height(10.dp))
-      Text(
-        text = track.title,
-        style = MaterialTheme.typography.titleSmall,
-        color = if (isCurrentTrack) AcidLime else MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      Spacer(Modifier.height(2.dp))
-      Text(
-        text = track.artistName,
-        style = MaterialTheme.typography.bodySmall,
-        color = MutedSlate,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      Spacer(Modifier.height(6.dp))
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Surface(
-          shape = RoundedCornerShape(6.dp),
-          color = ElevatedGraphite,
-        ) {
-          Text(
-            text = track.genre.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = CyberCyan,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-          )
-        }
-        Text(
-          text = formatDuration(track.durationSeconds),
-          style = MaterialTheme.typography.labelSmall,
-          color = MutedSlate,
-        )
-      }
     }
+    Spacer(Modifier.height(8.dp))
+    Text(
+      text = track.title,
+      style = MaterialTheme.typography.titleSmall,
+      color = if (isCurrentTrack) AcidLime else OffWhite,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    Spacer(Modifier.height(2.dp))
+    Text(
+      text = track.artistName,
+      style = MaterialTheme.typography.bodySmall,
+      color = MutedSlate,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
@@ -260,7 +262,7 @@ fun TrackRow(
 ) {
   val bgColor by
     animateColorAsState(
-      targetValue = if (isCurrentTrack) ElevatedGraphite else CarbonSurface.copy(alpha = 0.72f),
+      targetValue = if (isCurrentTrack) ElevatedGraphite.copy(alpha = 0.72f) else Color.Transparent,
       label = "trackRowBg",
     )
   Surface(
@@ -268,37 +270,36 @@ fun TrackRow(
       modifier
         .fillMaxWidth()
         .testTag("track_row_${track.id}")
-        .clip(RoundedCornerShape(14.dp))
+        .clip(RoundedCornerShape(8.dp))
         .clickable(onClick = onPlayClick),
     color = bgColor,
-    shape = RoundedCornerShape(14.dp),
-    border = BorderStroke(1.dp, if (isCurrentTrack) AcidLime.copy(alpha = 0.6f) else GraphiteStroke.copy(alpha = 0.5f)),
+    shape = RoundedCornerShape(8.dp),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Box(contentAlignment = Alignment.Center) {
         TrackArtwork(
           artworkUrl = track.artworkUrl,
           contentDescription = "${track.title} artwork",
-          size = 54.dp,
-          cornerRadius = 10.dp,
+          size = 50.dp,
+          cornerRadius = 6.dp,
         )
         if (isCurrentTrack) {
           Box(
             modifier =
               Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(VoidBlack.copy(alpha = 0.55f)),
+                .size(50.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(VoidBlack.copy(alpha = 0.58f)),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
               imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
               contentDescription = "Now playing",
               tint = AcidLime,
-              modifier = Modifier.size(26.dp),
+              modifier = Modifier.size(24.dp),
             )
           }
         }
@@ -310,12 +311,26 @@ fun TrackRow(
         Text(
           text = track.title,
           style = MaterialTheme.typography.titleSmall,
-          color = if (isCurrentTrack) AcidLime else MaterialTheme.colorScheme.onSurface,
+          color = if (isCurrentTrack) AcidLime else OffWhite,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
+          if (track.isPreviewTrack) {
+            Surface(
+              shape = RoundedCornerShape(3.dp),
+              color = ElevatedGraphite,
+            ) {
+              Text(
+                text = "30s",
+                style = MaterialTheme.typography.labelSmall,
+                color = MutedSlate,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+              )
+            }
+            Spacer(Modifier.width(6.dp))
+          }
           Text(
             text = track.artistName,
             style = MaterialTheme.typography.bodySmall,
@@ -324,15 +339,6 @@ fun TrackRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
           )
-          if (track.genre.isNotBlank()) {
-            Text(
-              text = "  •  ${track.genre}",
-              style = MaterialTheme.typography.labelSmall,
-              color = CyberCyan.copy(alpha = 0.85f),
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
         }
       }
 
@@ -344,8 +350,8 @@ fun TrackRow(
       ) {
         Icon(
           imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-          contentDescription = if (isLiked) "Remove from liked tracks" else "Like track",
-          tint = if (isLiked) HyperMagenta else MutedSlate,
+          contentDescription = if (isLiked) "Remove from liked songs" else "Like song",
+          tint = if (isLiked) AcidLime else MutedSlate,
         )
       }
 
@@ -387,39 +393,38 @@ fun MiniPlayerBar(
     modifier =
       modifier
         .fillMaxWidth()
-        .padding(horizontal = 12.dp, vertical = 6.dp)
+        .padding(horizontal = 8.dp, vertical = 4.dp)
         .testTag("mini_player_bar")
-        .clip(RoundedCornerShape(18.dp))
+        .clip(RoundedCornerShape(8.dp))
         .clickable(onClick = onBarClick),
-    shape = RoundedCornerShape(18.dp),
+    shape = RoundedCornerShape(8.dp),
     color = ElevatedGraphite,
-    border = BorderStroke(1.dp, AcidLime.copy(alpha = 0.45f)),
-    tonalElevation = 8.dp,
+    tonalElevation = 6.dp,
   ) {
     Column {
       Row(
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         TrackArtwork(
           artworkUrl = track.artworkUrl,
           contentDescription = "${track.title} artwork",
-          size = 44.dp,
-          cornerRadius = 10.dp,
+          size = 42.dp,
+          cornerRadius = 6.dp,
         )
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
           Text(
             text = track.title,
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = OffWhite,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
           Text(
             text = track.artistName,
             style = MaterialTheme.typography.bodySmall,
-            color = AcidLime,
+            color = MutedSlate,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
@@ -431,7 +436,7 @@ fun MiniPlayerBar(
           Icon(
             imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
             contentDescription = if (isLiked) "Unlike current track" else "Like current track",
-            tint = if (isLiked) HyperMagenta else MutedSlate,
+            tint = if (isLiked) AcidLime else MutedSlate,
           )
         }
         IconButton(
@@ -441,14 +446,14 @@ fun MiniPlayerBar(
           if (playerState.isBuffering) {
             CircularProgressIndicator(
               modifier = Modifier.size(22.dp),
-              color = AcidLime,
+              color = OffWhite,
               strokeWidth = 2.dp,
             )
           } else {
             Icon(
               imageVector = if (playerState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
               contentDescription = if (playerState.isPlaying) "Pause" else "Play",
-              tint = AcidLime,
+              tint = OffWhite,
               modifier = Modifier.size(28.dp),
             )
           }
@@ -460,15 +465,15 @@ fun MiniPlayerBar(
           Icon(
             imageVector = Icons.Rounded.SkipNext,
             contentDescription = "Next track",
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = OffWhite,
           )
         }
       }
       LinearProgressIndicator(
         progress = { progress },
-        modifier = Modifier.fillMaxWidth().height(2.5.dp),
-        color = AcidLime,
-        trackColor = VoidBlack.copy(alpha = 0.5f),
+        modifier = Modifier.fillMaxWidth().height(2.dp),
+        color = OffWhite,
+        trackColor = GraphiteStroke,
       )
     }
   }
@@ -492,7 +497,7 @@ fun AddToPlaylistSheet(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
       Text(
-        text = "Add to Playlist",
+        text = "Add to playlist",
         style = MaterialTheme.typography.titleLarge,
       )
       Spacer(Modifier.height(4.dp))
@@ -508,11 +513,11 @@ fun AddToPlaylistSheet(
         onClick = onCreatePlaylistWithTrack,
         modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().testTag("sheet_new_playlist_button"),
         colors = ButtonDefaults.buttonColors(containerColor = AcidLime, contentColor = VoidBlack),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(24.dp),
       ) {
         Icon(Icons.Rounded.Add, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text("New Playlist", fontWeight = FontWeight.Bold)
+        Text("New playlist", fontWeight = FontWeight.Bold)
       }
       Spacer(Modifier.height(12.dp))
       if (playlists.isEmpty()) {
@@ -532,10 +537,10 @@ fun AddToPlaylistSheet(
               modifier =
                 Modifier
                   .fillMaxWidth()
-                  .clip(RoundedCornerShape(12.dp))
+                  .clip(RoundedCornerShape(8.dp))
                   .clickable { onSelectPlaylist(playlist) },
               color = ElevatedGraphite,
-              shape = RoundedCornerShape(12.dp),
+              shape = RoundedCornerShape(8.dp),
             ) {
               Row(
                 modifier = Modifier.padding(12.dp),
@@ -545,7 +550,7 @@ fun AddToPlaylistSheet(
                   artworkUrl = playlist.coverArtworkUrl,
                   contentDescription = playlist.name,
                   size = 42.dp,
-                  cornerRadius = 8.dp,
+                  cornerRadius = 6.dp,
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -556,7 +561,7 @@ fun AddToPlaylistSheet(
                     overflow = TextOverflow.Ellipsis,
                   )
                   Text(
-                    text = "${playlist.trackCount} tracks",
+                    text = "${playlist.trackCount} songs",
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedSlate,
                   )
@@ -592,14 +597,14 @@ fun PlaylistFormDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = CarbonSurface,
+    containerColor = ElevatedGraphite,
     title = { Text(title, style = MaterialTheme.typography.titleLarge) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
           value = name,
           onValueChange = { if (it.length <= 80) name = it },
-          label = { Text("Playlist Name") },
+          label = { Text("Playlist name") },
           placeholder = { Text("e.g., Late Night Drive") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("playlist_name_input"),
@@ -608,7 +613,7 @@ fun PlaylistFormDialog(
           value = description,
           onValueChange = { if (it.length <= 300) description = it },
           label = { Text("Description (optional)") },
-          placeholder = { Text("Favorite beats & high-energy tracks") },
+          placeholder = { Text("Favorite hits & workout mixes") },
           maxLines = 3,
           modifier = Modifier.fillMaxWidth().testTag("playlist_description_input"),
         )
@@ -621,7 +626,7 @@ fun PlaylistFormDialog(
         colors = ButtonDefaults.buttonColors(containerColor = AcidLime, contentColor = VoidBlack),
         modifier = Modifier.testTag("confirm_playlist_dialog_button"),
       ) {
-        Text(confirmLabel)
+        Text(confirmLabel, fontWeight = FontWeight.Bold)
       }
     },
     dismissButton = {
@@ -649,14 +654,13 @@ fun EmptyStatePanel(
     Surface(
       shape = CircleShape,
       color = ElevatedGraphite,
-      border = BorderStroke(1.dp, GraphiteStroke),
       modifier = Modifier.size(68.dp),
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
           imageVector = icon,
           contentDescription = null,
-          tint = AcidLime,
+          tint = OffWhite,
           modifier = Modifier.size(32.dp),
         )
       }
@@ -676,11 +680,12 @@ fun EmptyStatePanel(
     )
     if (actionLabel != null && onAction != null) {
       Spacer(Modifier.height(16.dp))
-      OutlinedButton(
+      Button(
         onClick = onAction,
-        border = BorderStroke(1.dp, AcidLime),
+        colors = ButtonDefaults.buttonColors(containerColor = OffWhite, contentColor = VoidBlack),
+        shape = RoundedCornerShape(24.dp),
       ) {
-        Text(actionLabel, color = AcidLime)
+        Text(actionLabel, fontWeight = FontWeight.Bold)
       }
     }
   }
@@ -699,7 +704,7 @@ fun ErrorRetryPanel(
     Icon(
       imageVector = Icons.Rounded.ErrorOutline,
       contentDescription = null,
-      tint = HyperMagenta,
+      tint = MutedSlate,
       modifier = Modifier.size(40.dp),
     )
     Spacer(Modifier.height(10.dp))
@@ -712,12 +717,13 @@ fun ErrorRetryPanel(
     Spacer(Modifier.height(14.dp))
     Button(
       onClick = onRetry,
-      colors = ButtonDefaults.buttonColors(containerColor = AcidLime, contentColor = VoidBlack),
+      colors = ButtonDefaults.buttonColors(containerColor = OffWhite, contentColor = VoidBlack),
+      shape = RoundedCornerShape(24.dp),
       modifier = Modifier.testTag("retry_button"),
     ) {
       Icon(Icons.Rounded.Refresh, contentDescription = null)
       Spacer(Modifier.width(6.dp))
-      Text("Retry")
+      Text("Try again", fontWeight = FontWeight.Bold)
     }
   }
 }
@@ -727,20 +733,20 @@ fun LoadingTrackPlaceholders(count: Int = 5) {
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     repeat(count) {
       Surface(
-        modifier = Modifier.fillMaxWidth().height(70.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = ElevatedGraphite.copy(alpha = 0.6f),
+        modifier = Modifier.fillMaxWidth().height(64.dp),
+        shape = RoundedCornerShape(8.dp),
+        color = ElevatedGraphite.copy(alpha = 0.45f),
       ) {
         Row(
-          modifier = Modifier.padding(10.dp),
+          modifier = Modifier.padding(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Box(
             modifier =
               Modifier
-                .size(50.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(GraphiteStroke.copy(alpha = 0.5f))
+                .size(48.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(GraphiteStroke.copy(alpha = 0.6f))
           )
           Spacer(Modifier.width(12.dp))
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -750,7 +756,7 @@ fun LoadingTrackPlaceholders(count: Int = 5) {
                   .width(180.dp)
                   .height(14.dp)
                   .clip(RoundedCornerShape(4.dp))
-                  .background(GraphiteStroke.copy(alpha = 0.6f))
+                  .background(GraphiteStroke.copy(alpha = 0.7f))
             )
             Box(
               modifier =
@@ -758,7 +764,7 @@ fun LoadingTrackPlaceholders(count: Int = 5) {
                   .width(110.dp)
                   .height(10.dp)
                   .clip(RoundedCornerShape(4.dp))
-                  .background(GraphiteStroke.copy(alpha = 0.4f))
+                  .background(GraphiteStroke.copy(alpha = 0.45f))
             )
           }
         }

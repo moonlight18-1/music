@@ -1,15 +1,8 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode as AnimRepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,9 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
@@ -73,11 +66,10 @@ import com.example.ui.components.TrackArtwork
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.AcidLime
 import com.example.ui.theme.CarbonSurface
-import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.ElevatedGraphite
 import com.example.ui.theme.GraphiteStroke
-import com.example.ui.theme.HyperMagenta
 import com.example.ui.theme.MutedSlate
+import com.example.ui.theme.OffWhite
 import com.example.ui.theme.VoidBlack
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,19 +102,6 @@ fun NowPlayingSheet(
   val displayPositionMs =
     if (isDragging) (dragProgress * durationMs).toLong() else playerState.positionMs
 
-  val pulseTransition = rememberInfiniteTransition(label = "vinylPulse")
-  val pulseScale by
-    pulseTransition.animateFloat(
-      initialValue = 0.98f,
-      targetValue = if (playerState.isPlaying) 1.05f else 0.98f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(durationMillis = 900, easing = LinearEasing),
-          repeatMode = AnimRepeatMode.Reverse,
-        ),
-      label = "pulseScale",
-    )
-
   if (showQueueSheet) {
     ModalBottomSheet(
       onDismissRequest = { showQueueSheet = false },
@@ -130,7 +109,7 @@ fun NowPlayingSheet(
     ) {
       Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
         Text(
-          text = "Up Next Queue (${playerState.queue.size})",
+          text = "Up Next (${playerState.queue.size})",
           style = MaterialTheme.typography.titleLarge,
         )
         Spacer(Modifier.height(12.dp))
@@ -144,13 +123,12 @@ fun NowPlayingSheet(
               modifier =
                 Modifier
                   .fillMaxWidth()
-                  .clip(RoundedCornerShape(12.dp))
+                  .clip(RoundedCornerShape(8.dp))
                   .clickable {
                     onSelectQueueIndex(idx)
                     showQueueSheet = false
                   },
               color = if (active) ElevatedGraphite else CarbonSurface,
-              border = BorderStroke(1.dp, if (active) AcidLime else GraphiteStroke.copy(alpha = 0.5f)),
             ) {
               Row(
                 modifier = Modifier.padding(10.dp),
@@ -160,14 +138,14 @@ fun NowPlayingSheet(
                   artworkUrl = qTrack.artworkUrl,
                   contentDescription = qTrack.title,
                   size = 44.dp,
-                  cornerRadius = 8.dp,
+                  cornerRadius = 6.dp,
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                   Text(
                     text = qTrack.title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (active) AcidLime else MaterialTheme.colorScheme.onSurface,
+                    color = if (active) AcidLime else OffWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                   )
@@ -205,7 +183,7 @@ fun NowPlayingSheet(
         Modifier
           .fillMaxSize()
           .widthIn(max = 560.dp)
-          .padding(horizontal = 22.dp, vertical = 12.dp),
+          .padding(horizontal = 24.dp, vertical = 12.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -221,23 +199,27 @@ fun NowPlayingSheet(
           Icon(
             imageVector = Icons.Rounded.KeyboardArrowDown,
             contentDescription = "Minimize player",
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = OffWhite,
             modifier = Modifier.size(30.dp),
           )
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+          horizontalAlignment = Alignment.CenterHorizontally,
+          modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+        ) {
           Text(
-            text = "NOW STREAMING",
+            text = if (track.isPreviewTrack) "PLAYING 30S PREVIEW" else "PLAYING FULL TRACK",
             style = MaterialTheme.typography.labelSmall,
-            color = AcidLime,
+            color = MutedSlate,
           )
-          if (track.genre.isNotBlank()) {
-            Text(
-              text = track.genre.uppercase(),
-              style = MaterialTheme.typography.labelSmall,
-              color = CyberCyan,
-            )
-          }
+          Text(
+            text = track.albumTitle.ifBlank { track.genre.ifBlank { "SoundPulse" } },
+            style = MaterialTheme.typography.labelMedium,
+            color = OffWhite,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
         }
         IconButton(
           onClick = { showQueueSheet = true },
@@ -246,34 +228,17 @@ fun NowPlayingSheet(
           Icon(
             imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
             contentDescription = "Open playback queue",
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = OffWhite,
           )
         }
       }
 
-      Box(
-        modifier = Modifier.size(276.dp),
-        contentAlignment = Alignment.Center,
-      ) {
-        Box(
-          modifier =
-            Modifier
-              .size(268.dp)
-              .scale(pulseScale)
-              .clip(RoundedCornerShape(28.dp))
-              .border(
-                2.dp,
-                Brush.linearGradient(listOf(AcidLime, HyperMagenta, CyberCyan)),
-                RoundedCornerShape(28.dp),
-              )
-        )
-        TrackArtwork(
-          artworkUrl = track.artworkUrl,
-          contentDescription = "${track.title} album artwork",
-          size = 250.dp,
-          cornerRadius = 24.dp,
-        )
-      }
+      TrackArtwork(
+        artworkUrl = track.artworkUrl,
+        contentDescription = "${track.title} album artwork",
+        size = 296.dp,
+        cornerRadius = 12.dp,
+      )
 
       Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -284,6 +249,7 @@ fun NowPlayingSheet(
             Text(
               text = track.title,
               style = MaterialTheme.typography.headlineSmall,
+              color = OffWhite,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -302,25 +268,14 @@ fun NowPlayingSheet(
           ) {
             Icon(
               imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-              contentDescription = if (isLiked) "Remove from liked tracks" else "Like track",
-              tint = if (isLiked) HyperMagenta else MutedSlate,
-              modifier = Modifier.size(26.dp),
-            )
-          }
-          IconButton(
-            onClick = { onAddToPlaylist(track) },
-            modifier = Modifier.minimumInteractiveComponentSize().testTag("player_add_playlist_button"),
-          ) {
-            Icon(
-              imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-              contentDescription = "Add to playlist",
-              tint = AcidLime,
-              modifier = Modifier.size(26.dp),
+              contentDescription = if (isLiked) "Remove from liked songs" else "Like song",
+              tint = if (isLiked) AcidLime else OffWhite,
+              modifier = Modifier.size(28.dp),
             )
           }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
         Slider(
           value = sliderValue,
@@ -334,8 +289,8 @@ fun NowPlayingSheet(
           },
           colors =
             SliderDefaults.colors(
-              thumbColor = AcidLime,
-              activeTrackColor = AcidLime,
+              thumbColor = OffWhite,
+              activeTrackColor = OffWhite,
               inactiveTrackColor = GraphiteStroke,
             ),
           modifier = Modifier.fillMaxWidth().testTag("player_seek_slider"),
@@ -357,11 +312,11 @@ fun NowPlayingSheet(
           )
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
 
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceEvenly,
+          horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
           IconButton(
@@ -381,16 +336,16 @@ fun NowPlayingSheet(
             Icon(
               imageVector = Icons.Rounded.SkipPrevious,
               contentDescription = "Previous track",
-              tint = MaterialTheme.colorScheme.onBackground,
-              modifier = Modifier.size(36.dp),
+              tint = OffWhite,
+              modifier = Modifier.size(38.dp),
             )
           }
           Surface(
             shape = CircleShape,
-            color = AcidLime,
+            color = OffWhite,
             modifier =
               Modifier
-                .size(70.dp)
+                .size(66.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onPlayPause)
                 .testTag("player_play_pause_button"),
@@ -398,7 +353,7 @@ fun NowPlayingSheet(
             Box(contentAlignment = Alignment.Center) {
               if (playerState.isBuffering) {
                 CircularProgressIndicator(
-                  modifier = Modifier.size(28.dp),
+                  modifier = Modifier.size(26.dp),
                   color = VoidBlack,
                   strokeWidth = 3.dp,
                 )
@@ -408,7 +363,7 @@ fun NowPlayingSheet(
                     if (playerState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                   contentDescription = if (playerState.isPlaying) "Pause" else "Play",
                   tint = VoidBlack,
-                  modifier = Modifier.size(38.dp),
+                  modifier = Modifier.size(36.dp),
                 )
               }
             }
@@ -420,8 +375,8 @@ fun NowPlayingSheet(
             Icon(
               imageVector = Icons.Rounded.SkipNext,
               contentDescription = "Next track",
-              tint = MaterialTheme.colorScheme.onBackground,
-              modifier = Modifier.size(36.dp),
+              tint = OffWhite,
+              modifier = Modifier.size(38.dp),
             )
           }
           IconButton(
@@ -435,7 +390,7 @@ fun NowPlayingSheet(
                 Icons.Rounded.Repeat
               }
             val tint =
-              if (playerState.repeatMode == Player.REPEAT_MODE_OFF) MutedSlate else HyperMagenta
+              if (playerState.repeatMode == Player.REPEAT_MODE_OFF) MutedSlate else AcidLime
             Icon(
               imageVector = icon,
               contentDescription = "Cycle repeat mode",
@@ -443,7 +398,55 @@ fun NowPlayingSheet(
             )
           }
         }
-        Spacer(Modifier.height(10.dp))
+
+        Spacer(Modifier.height(14.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = ElevatedGraphite,
+            border = BorderStroke(1.dp, GraphiteStroke),
+            modifier =
+              Modifier
+                .clip(RoundedCornerShape(50))
+                .clickable { onAddToPlaylist(track) }
+                .testTag("player_add_playlist_button"),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                contentDescription = null,
+                tint = OffWhite,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(Modifier.width(6.dp))
+              Text(
+                text = "Add to playlist",
+                style = MaterialTheme.typography.labelMedium,
+                color = OffWhite,
+              )
+            }
+          }
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = ElevatedGraphite.copy(alpha = 0.7f),
+          ) {
+            Text(
+              text = if (track.isPreviewTrack) "Top Hits • 30s Preview" else "Indie • Full Track",
+              style = MaterialTheme.typography.labelSmall,
+              color = if (track.isPreviewTrack) MutedSlate else AcidLime,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            )
+          }
+        }
+        Spacer(Modifier.height(8.dp))
       }
     }
   }

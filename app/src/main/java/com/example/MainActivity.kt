@@ -26,12 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -70,8 +71,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.example.data.AudiusRepository
 import com.example.data.LocalLibraryRepository
+import com.example.data.MusicCatalogRepository
 import com.example.data.local.SoundPulseDatabase
 import com.example.model.Track
 import com.example.model.sanitizeTrackId
@@ -84,9 +85,9 @@ import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.NowPlayingSheet
 import com.example.ui.screens.PlaylistDetailScreen
-import com.example.ui.theme.AcidLime
 import com.example.ui.theme.CarbonSurface
 import com.example.ui.theme.MutedSlate
+import com.example.ui.theme.OffWhite
 import com.example.ui.theme.SoundPulseTheme
 import com.example.ui.theme.VoidBlack
 import com.example.viewmodel.CatalogViewModel
@@ -124,8 +125,8 @@ private val TOP_DESTINATIONS =
     ),
     TopLevelDestination(
       labelRes = R.string.nav_explore,
-      selectedIcon = Icons.Rounded.Explore,
-      unselectedIcon = Icons.Outlined.Explore,
+      selectedIcon = Icons.Rounded.Search,
+      unselectedIcon = Icons.Outlined.Search,
       route = ExploreRoute,
       testTag = "nav_explore",
     ),
@@ -152,7 +153,7 @@ private fun SoundPulseShell() {
 
   val catalogViewModel: CatalogViewModel =
     viewModel(
-      factory = viewModelFactory { initializer { CatalogViewModel(AudiusRepository()) } },
+      factory = viewModelFactory { initializer { CatalogViewModel(MusicCatalogRepository()) } },
     )
 
   val libraryViewModel: LibraryViewModel =
@@ -189,6 +190,7 @@ private fun SoundPulseShell() {
       PlayerControllerManager(
         context = context,
         onTrackChanged = { track -> libraryViewModel.recordPlay(track) },
+        resolveTrack = { track -> catalogViewModel.refreshTrackIfNeeded(track) },
       )
     }
 
@@ -216,9 +218,12 @@ private fun SoundPulseShell() {
     playerManager.playQueue(tracks, index)
   }
 
+  val musicSource by catalogViewModel.musicSource.collectAsStateWithLifecycle()
   val homeState by catalogViewModel.homeState.collectAsStateWithLifecycle()
   val selectedHomeCategory by catalogViewModel.selectedHomeCategory.collectAsStateWithLifecycle()
   val homeCategoryTracks by catalogViewModel.homeCategoryTracks.collectAsStateWithLifecycle()
+  val selectedMix by catalogViewModel.selectedMix.collectAsStateWithLifecycle()
+  val mixTracksState by catalogViewModel.mixTracksState.collectAsStateWithLifecycle()
   val searchQuery by catalogViewModel.searchQuery.collectAsStateWithLifecycle()
   val searchResults by catalogViewModel.searchResults.collectAsStateWithLifecycle()
   val exploreCategory by catalogViewModel.exploreCategory.collectAsStateWithLifecycle()
@@ -265,8 +270,8 @@ private fun SoundPulseShell() {
 
   pendingCreatePlaylistTrack?.let { initialTrack ->
     PlaylistFormDialog(
-      title = "Create Playlist",
-      confirmLabel = "Create & Add",
+      title = "Create playlist",
+      confirmLabel = "Create & add",
       onDismiss = { pendingCreatePlaylistTrack = null },
       onConfirm = { name, desc ->
         pendingCreatePlaylistTrack = null
@@ -309,7 +314,7 @@ private fun SoundPulseShell() {
               )
             }
             NavigationBar(
-              containerColor = CarbonSurface,
+              containerColor = CarbonSurface.copy(alpha = 0.96f),
               windowInsets = WindowInsets.navigationBars,
             ) {
               TOP_DESTINATIONS.forEach { dest ->
@@ -329,9 +334,9 @@ private fun SoundPulseShell() {
                   label = { Text(stringResource(dest.labelRes)) },
                   colors =
                     NavigationBarItemDefaults.colors(
-                      selectedIconColor = VoidBlack,
-                      selectedTextColor = AcidLime,
-                      indicatorColor = AcidLime,
+                      selectedIconColor = OffWhite,
+                      selectedTextColor = OffWhite,
+                      indicatorColor = Color.Transparent,
                       unselectedIconColor = MutedSlate,
                       unselectedTextColor = MutedSlate,
                     ),
@@ -366,9 +371,9 @@ private fun SoundPulseShell() {
                 label = { Text(stringResource(dest.labelRes)) },
                 colors =
                   NavigationRailItemDefaults.colors(
-                    selectedIconColor = VoidBlack,
-                    selectedTextColor = AcidLime,
-                    indicatorColor = AcidLime,
+                    selectedIconColor = OffWhite,
+                    selectedTextColor = OffWhite,
+                    indicatorColor = Color.Transparent,
                     unselectedIconColor = MutedSlate,
                     unselectedTextColor = MutedSlate,
                   ),
@@ -399,13 +404,19 @@ private fun SoundPulseShell() {
           ) {
             composable<DiscoverRoute> {
               DiscoverScreen(
+                musicSource = musicSource,
                 homeState = homeState,
                 selectedCategory = selectedHomeCategory,
                 categoryTracksState = homeCategoryTracks,
+                selectedMix = selectedMix,
+                mixTracksState = mixTracksState,
                 currentTrackId = playerState.currentTrack?.id,
                 isPlaying = playerState.isPlaying,
                 likedTrackIds = likedTrackIds,
+                onSelectSource = catalogViewModel::setMusicSource,
                 onSelectCategory = catalogViewModel::selectHomeCategory,
+                onOpenMix = catalogViewModel::openMix,
+                onCloseMix = catalogViewModel::closeMix,
                 onRefresh = catalogViewModel::refreshHome,
                 onPlayQueue = playQueueWithNotification,
                 onToggleLike = libraryViewModel::toggleFavorite,
@@ -416,6 +427,7 @@ private fun SoundPulseShell() {
 
             composable<ExploreRoute> {
               ExploreScreen(
+                musicSource = musicSource,
                 searchQuery = searchQuery,
                 searchResultsState = searchResults,
                 selectedCategory = exploreCategory,

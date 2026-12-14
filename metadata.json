@@ -1,6 +1,6 @@
 {
   "name": "SoundPulse",
-  "description": "All-genre music streaming app powered by the Audius API with background playback, lockscreen controls, local library storage, and playlist backup.",
+  "description": "Spotify-inspired music streaming app with mainstream charts, global hits, Phonk & Funk discovery, background playback, local playlists, and JSON backup.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

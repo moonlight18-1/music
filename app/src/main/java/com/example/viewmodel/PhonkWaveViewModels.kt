@@ -5,11 +5,13 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.data.AudiusRepository
 import com.example.data.HomeFeedData
 import com.example.data.LocalLibraryRepository
+import com.example.data.MusicCatalogRepository
+import com.example.model.EditorialMix
 import com.example.model.FavoriteTrack
 import com.example.model.MusicCategory
+import com.example.model.MusicSource
 import com.example.model.PlaylistTrack
 import com.example.model.RecentPlay
 import com.example.model.Track
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -46,8 +49,11 @@ sealed interface UiState<out T> {
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class CatalogViewModel(
-  private val audiusRepository: AudiusRepository = AudiusRepository(),
+  private val catalogRepository: MusicCatalogRepository = MusicCatalogRepository(),
 ) : ViewModel() {
+
+  private val _musicSource = MutableStateFlow(MusicSource.TOP_HITS)
+  val musicSource: StateFlow<MusicSource> = _musicSource.asStateFlow()
 
   private val _homeState = MutableStateFlow<UiState<HomeFeedData>>(UiState.Loading)
   val homeState: StateFlow<UiState<HomeFeedData>> = _homeState.asStateFlow()
@@ -57,6 +63,12 @@ class CatalogViewModel(
 
   private val _homeCategoryTracks = MutableStateFlow<UiState<List<Track>>>(UiState.Success(emptyList()))
   val homeCategoryTracks: StateFlow<UiState<List<Track>>> = _homeCategoryTracks.asStateFlow()
+
+  private val _selectedMix = MutableStateFlow<EditorialMix?>(null)
+  val selectedMix: StateFlow<EditorialMix?> = _selectedMix.asStateFlow()
+
+  private val _mixTracksState = MutableStateFlow<UiState<List<Track>>>(UiState.Success(emptyList()))
+  val mixTracksState: StateFlow<UiState<List<Track>>> = _mixTracksState.asStateFlow()
 
   private val _searchQuery = MutableStateFlow("")
   val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -68,21 +80,21 @@ class CatalogViewModel(
   val exploreCategoryTracks: StateFlow<UiState<List<Track>>> = _exploreCategoryTracks.asStateFlow()
 
   val searchResults: StateFlow<UiState<List<Track>>> =
-    _searchQuery
-      .map { it.trim() }
-      .debounce(350L)
-      .distinctUntilChanged()
-      .flatMapLatest { query ->
+    combine(
+      _musicSource,
+      _searchQuery.map { it.trim() }.debounce(350L).distinctUntilChanged(),
+    ) { source, query -> source to query }
+      .flatMapLatest { (source, query) ->
         flow {
           if (query.isEmpty()) {
             emit(UiState.Success(emptyList()))
           } else {
             emit(UiState.Loading)
-            val result = audiusRepository.searchTracks(query)
+            val result = catalogRepository.searchTracks(source, query)
             result.fold(
               onSuccess = { emit(UiState.Success(it)) },
               onFailure = { err ->
-                emit(UiState.Error(err.localizedMessage ?: "Failed to search Audius tracks."))
+                emit(UiState.Error(err.localizedMessage ?: "Failed to search tracks."))
               },
             )
           }
@@ -98,14 +110,30 @@ class CatalogViewModel(
     refreshHome()
   }
 
+  fun setMusicSource(source: MusicSource) {
+    if (_musicSource.value == source) return
+    _musicSource.value = source
+    _selectedMix.value = null
+    refreshHome()
+    val homeCat = _selectedHomeCategory.value
+    if (homeCat != MusicCategory.ALL) {
+      selectHomeCategory(homeCat)
+    }
+    val expCat = _exploreCategory.value
+    if (expCat != null) {
+      selectExploreCategory(expCat)
+    }
+  }
+
   fun refreshHome() {
+    val source = _musicSource.value
     viewModelScope.launch {
       _homeState.value = UiState.Loading
-      audiusRepository.fetchHomeSections().fold(
+      catalogRepository.fetchHomeSections(source).fold(
         onSuccess = { _homeState.value = UiState.Success(it) },
         onFailure = { err ->
           _homeState.value =
-            UiState.Error(err.localizedMessage ?: "Unable to connect to Audius music catalog.")
+            UiState.Error(err.localizedMessage ?: "Unable to connect to music catalog.")
         },
       )
     }
@@ -113,13 +141,15 @@ class CatalogViewModel(
 
   fun selectHomeCategory(category: MusicCategory) {
     _selectedHomeCategory.value = category
+    _selectedMix.value = null
     if (category == MusicCategory.ALL) {
       _homeCategoryTracks.value = UiState.Success(emptyList())
       return
     }
+    val source = _musicSource.value
     viewModelScope.launch {
       _homeCategoryTracks.value = UiState.Loading
-      audiusRepository.fetchCategoryTracks(category).fold(
+      catalogRepository.fetchCategoryTracks(source, category).fold(
         onSuccess = { _homeCategoryTracks.value = UiState.Success(it) },
         onFailure = { err ->
           _homeCategoryTracks.value =
@@ -127,6 +157,25 @@ class CatalogViewModel(
         },
       )
     }
+  }
+
+  fun openMix(mix: EditorialMix) {
+    _selectedMix.value = mix
+    val source = _musicSource.value
+    viewModelScope.launch {
+      _mixTracksState.value = UiState.Loading
+      catalogRepository.fetchMixTracks(source, mix).fold(
+        onSuccess = { _mixTracksState.value = UiState.Success(it) },
+        onFailure = { err ->
+          _mixTracksState.value =
+            UiState.Error(err.localizedMessage ?: "Failed to load ${mix.title}.")
+        },
+      )
+    }
+  }
+
+  fun closeMix() {
+    _selectedMix.value = null
   }
 
   fun updateSearchQuery(query: String) {
@@ -139,9 +188,10 @@ class CatalogViewModel(
       _exploreCategoryTracks.value = UiState.Success(emptyList())
       return
     }
+    val source = _musicSource.value
     viewModelScope.launch {
       _exploreCategoryTracks.value = UiState.Loading
-      audiusRepository.fetchCategoryTracks(category).fold(
+      catalogRepository.fetchCategoryTracks(source, category).fold(
         onSuccess = { _exploreCategoryTracks.value = UiState.Success(it) },
         onFailure = { err ->
           _exploreCategoryTracks.value =
@@ -150,6 +200,9 @@ class CatalogViewModel(
       )
     }
   }
+
+  suspend fun refreshTrackIfNeeded(track: Track): Track =
+    catalogRepository.refreshTrackIfNeeded(track)
 }
 
 class LibraryViewModel(
@@ -217,11 +270,11 @@ class LibraryViewModel(
       repository.toggleFavorite(track, currentlyLiked).fold(
         onSuccess = { nowLiked ->
           _toastMessages.tryEmit(
-            if (nowLiked) "Saved to Liked Tracks" else "Removed from Liked Tracks"
+            if (nowLiked) "Saved to Liked Songs" else "Removed from Liked Songs"
           )
         },
         onFailure = { err ->
-          _toastMessages.tryEmit(err.localizedMessage ?: "Unable to update liked tracks.")
+          _toastMessages.tryEmit(err.localizedMessage ?: "Unable to update liked songs.")
         },
       )
     }
@@ -351,7 +404,7 @@ class LibraryViewModel(
         repository.importBackupJson(rawJson).fold(
           onSuccess = { summary ->
             _toastMessages.tryEmit(
-              "Imported ${summary.playlistsProcessed} playlists (${summary.tracksAdded} tracks) & ${summary.favoritesAdded} liked tracks"
+              "Imported ${summary.playlistsProcessed} playlists (${summary.tracksAdded} tracks) & ${summary.favoritesAdded} liked songs"
             )
           },
           onFailure = { err ->
