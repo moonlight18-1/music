@@ -436,6 +436,7 @@ private fun SoundPulseShell() {
                 isPlaying = playerState.isPlaying,
                 likedTrackIds = likedTrackIds,
                 onQueryChange = catalogViewModel::updateSearchQuery,
+                onSelectSource = catalogViewModel::setMusicSource,
                 onSelectCategory = catalogViewModel::selectExploreCategory,
                 onPlayQueue = playQueueWithNotification,
                 onToggleLike = libraryViewModel::toggleFavorite,

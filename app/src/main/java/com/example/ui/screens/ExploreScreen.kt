@@ -103,6 +103,7 @@ fun ExploreScreen(
   isPlaying: Boolean,
   likedTrackIds: Set<String>,
   onQueryChange: (String) -> Unit,
+  onSelectSource: (MusicSource) -> Unit,
   onSelectCategory: (MusicCategory?) -> Unit,
   onPlayQueue: (List<Track>, Int) -> Unit,
   onToggleLike: (Track) -> Unit,
@@ -134,12 +135,22 @@ fun ExploreScreen(
           Surface(
             shape = RoundedCornerShape(50),
             color = ElevatedGraphite,
+            modifier =
+              Modifier
+                .clip(RoundedCornerShape(50))
+                .clickable {
+                  val next =
+                    if (musicSource == MusicSource.TOP_HITS) MusicSource.YOUTUBE_MUSIC
+                    else MusicSource.TOP_HITS
+                  onSelectSource(next)
+                }
+                .testTag("explore_toggle_source_button"),
           ) {
             Text(
-              text = musicSource.badge,
+              text = "${musicSource.label} • Full",
               style = MaterialTheme.typography.labelSmall,
               color = AcidLime,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
           }
         }

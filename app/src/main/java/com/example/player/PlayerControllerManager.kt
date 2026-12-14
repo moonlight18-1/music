@@ -52,6 +52,10 @@ class PlayerControllerManager(
   private var controllerFuture: ListenableFuture<MediaController>? = null
   private var controller: MediaController? = null
   private var progressJob: Job? = null
+  private var playJob: Job? = null
+  private var preResolveJob: Job? = null
+  private var transitionResolveJob: Job? = null
+  private var resolveGeneration = 0L
   private var lastReportedTrackId: String? = null
   private var pendingAction: ((MediaController) -> Unit)? = null
 
@@ -68,10 +72,14 @@ class PlayerControllerManager(
 
       override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         syncStateFromController()
-        val track = mediaItem?.toTrackOrNull()
-        if (track != null && track.id != lastReportedTrackId) {
+        val track = mediaItem?.toTrackOrNull() ?: return
+        if (track.id != lastReportedTrackId) {
           lastReportedTrackId = track.id
           onTrackChanged(track)
+        }
+        val activeIndex = controller?.currentMediaItemIndex ?: -1
+        if (activeIndex >= 0 && track.needsAudioResolution) {
+          resolveCurrentItemOnTransition(activeIndex, track)
         }
       }
 
@@ -84,6 +92,12 @@ class PlayerControllerManager(
       }
 
       override fun onPlayerError(error: PlaybackException) {
+        val activeIdx = controller?.currentMediaItemIndex ?: -1
+        val currentTrack = controller?.currentMediaItem?.toTrackOrNull()
+        if (activeIdx >= 0 && currentTrack != null && currentTrack.needsAudioResolution) {
+          resolveCurrentItemOnTransition(activeIdx, currentTrack)
+          return
+        }
         _uiState.update {
           it.copy(
             isBuffering = false,
@@ -123,24 +137,113 @@ class PlayerControllerManager(
     if (tracks.isEmpty()) return
     val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
     val selectedTrack = tracks[safeIndex]
+    val gen = ++resolveGeneration
+
+    playJob?.cancel()
+    preResolveJob?.cancel()
+    transitionResolveJob?.cancel()
+
     lastReportedTrackId = selectedTrack.id
     onTrackChanged(selectedTrack)
-    _uiState.update { it.copy(errorMessage = null, isBuffering = true) }
-
-    scope.launch {
-      val refreshedStart = runCatching { resolveTrack(selectedTrack) }.getOrDefault(selectedTrack)
-      val updatedTracks =
-        tracks.mapIndexed { idx, track ->
-          if (idx == safeIndex) refreshedStart else track
-        }
-      val items = updatedTracks.map { it.toMediaItem() }
-      withController { mediaController ->
-        mediaController.setMediaItems(items, safeIndex, 0L)
-        mediaController.prepare()
-        mediaController.play()
-        syncStateFromController()
-      }
+    _uiState.update {
+      it.copy(
+        currentTrack = selectedTrack,
+        errorMessage = null,
+        isBuffering = true,
+      )
     }
+
+    playJob =
+      scope.launch {
+        val refreshedStart = runCatching { resolveTrack(selectedTrack) }.getOrDefault(selectedTrack)
+        if (gen != resolveGeneration) return@launch
+
+        if (refreshedStart.streamUrl.contains("youtube.com/watch") && !refreshedStart.isFullResolved) {
+          _uiState.update {
+            it.copy(
+              isBuffering = false,
+              isPlaying = false,
+              errorMessage = "Could not load full audio stream for this track.",
+            )
+          }
+          return@launch
+        }
+
+        val updatedTracks =
+          tracks.mapIndexed { idx, track ->
+            if (idx == safeIndex) refreshedStart else track
+          }
+        val items = updatedTracks.map { it.toMediaItem() }
+        withController { mediaController ->
+          if (gen != resolveGeneration) return@withController
+          mediaController.setMediaItems(items, safeIndex, 0L)
+          mediaController.prepare()
+          mediaController.play()
+          syncStateFromController()
+          startBackgroundQueueResolution(gen, updatedTracks, safeIndex)
+        }
+      }
+  }
+
+  private fun startBackgroundQueueResolution(
+    gen: Long,
+    tracks: List<Track>,
+    startIndex: Int,
+  ) {
+    val indicesToResolve = buildList {
+      for (i in (startIndex + 1) until tracks.size) add(i)
+      for (i in 0 until startIndex) add(i)
+    }
+    if (indicesToResolve.isEmpty()) return
+
+    preResolveJob =
+      scope.launch {
+        for (idx in indicesToResolve) {
+          if (!isActive || gen != resolveGeneration) break
+          val candidate = tracks[idx]
+          if (!candidate.needsAudioResolution) continue
+          val resolved = runCatching { resolveTrack(candidate) }.getOrDefault(candidate)
+          if (!isActive || gen != resolveGeneration) break
+          val mediaController = controller ?: break
+          if (idx in 0 until mediaController.mediaItemCount && idx != mediaController.currentMediaItemIndex) {
+            if (resolved.isFullResolved && resolved.streamUrl != candidate.streamUrl) {
+              mediaController.replaceMediaItem(idx, resolved.toMediaItem())
+              syncStateFromController()
+            }
+          }
+        }
+      }
+  }
+
+  private fun resolveCurrentItemOnTransition(index: Int, track: Track) {
+    val gen = resolveGeneration
+    transitionResolveJob?.cancel()
+    _uiState.update { it.copy(isBuffering = true) }
+    transitionResolveJob =
+      scope.launch {
+        val resolved = runCatching { resolveTrack(track) }.getOrDefault(track)
+        if (!isActive || gen != resolveGeneration) return@launch
+        val mediaController = controller ?: return@launch
+        if (index in 0 until mediaController.mediaItemCount &&
+          mediaController.currentMediaItemIndex == index &&
+          resolved.streamUrl != track.streamUrl &&
+          !resolved.streamUrl.contains("youtube.com/watch")
+        ) {
+          mediaController.replaceMediaItem(index, resolved.toMediaItem())
+          mediaController.seekTo(index, 0L)
+          mediaController.prepare()
+          mediaController.play()
+          syncStateFromController()
+        } else if (track.streamUrl.contains("youtube.com/watch") && !resolved.isFullResolved) {
+          _uiState.update {
+            it.copy(
+              isBuffering = false,
+              isPlaying = false,
+              errorMessage = "Could not load audio stream for \"${track.title}\".",
+            )
+          }
+        }
+      }
   }
 
   fun togglePlayPause() {
@@ -218,6 +321,9 @@ class PlayerControllerManager(
 
   fun disconnect() {
     stopProgressLoop()
+    playJob?.cancel()
+    preResolveJob?.cancel()
+    transitionResolveJob?.cancel()
     controller?.removeListener(playerListener)
     controller = null
     controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -300,6 +406,8 @@ class PlayerControllerManager(
         putString(KEY_ARTWORK, artworkUrl)
         putString(KEY_STREAM, streamUrl)
         putInt(KEY_DURATION, durationSeconds)
+        putString(KEY_ALBUM, albumTitle)
+        putBoolean(KEY_FULL_RESOLVED, isFullResolved)
       }
     val metadata =
       MediaMetadata.Builder()
@@ -337,6 +445,8 @@ class PlayerControllerManager(
       playCount = 0L,
       artworkUrl = extras?.getString(KEY_ARTWORK) ?: mediaMetadata.artworkUri?.toString().orEmpty(),
       streamUrl = stream,
+      albumTitle = extras?.getString(KEY_ALBUM).orEmpty(),
+      isFullResolved = extras?.getBoolean(KEY_FULL_RESOLVED) ?: false,
     )
   }
 
@@ -349,5 +459,7 @@ class PlayerControllerManager(
     private const val KEY_ARTWORK = "pw_artwork"
     private const val KEY_STREAM = "pw_stream"
     private const val KEY_DURATION = "pw_duration"
+    private const val KEY_ALBUM = "pw_album"
+    private const val KEY_FULL_RESOLVED = "pw_full_resolved"
   }
 }

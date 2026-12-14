@@ -3,8 +3,8 @@ package com.example.model
 import kotlinx.serialization.Serializable
 
 enum class MusicSource(val label: String, val badge: String) {
-  TOP_HITS("Top Hits", "30s Preview"),
-  FULL_INDIE("Full Indie", "Full Track"),
+  TOP_HITS("Top Charts", "Full Audio"),
+  YOUTUBE_MUSIC("YT Music", "Full Audio"),
 }
 
 data class Track(
@@ -19,9 +19,19 @@ data class Track(
   val artworkUrl: String,
   val streamUrl: String,
   val albumTitle: String = "",
+  val isFullResolved: Boolean = false,
 ) {
   val isPreviewTrack: Boolean
-    get() = id.startsWith("dz_") || streamUrl.contains("dzcdn.net")
+    get() = !isFullResolved && streamUrl.contains("dzcdn.net")
+
+  val isYouTubeTrack: Boolean
+    get() =
+      id.startsWith("yt_") ||
+        streamUrl.contains("youtube.com") ||
+        streamUrl.contains("youtu.be")
+
+  val needsAudioResolution: Boolean
+    get() = !isFullResolved && (id.startsWith("dz_") || isYouTubeTrack)
 }
 
 data class EditorialMix(
@@ -40,22 +50,22 @@ enum class MusicCategory(
   val deezerQuery: String,
   val tagline: String,
 ) {
-  ALL("All", null, "electronic hip hop phonk funk", "top hits", "Global Trending"),
-  TOP_CHARTS("Charts", null, "electronic pop hip hop", "top hits 2025", "Global Top 50"),
-  POP("Pop", "Pop", "pop", "the weeknd bruno mars taylor swift billie eilish", "Biggest Pop Hits"),
-  HIP_HOP("Hip-Hop", "Hip-Hop/Rap", "hip hop rap", "kendrick lamar drake travis scott metro boomin", "Rap & Trap"),
-  VPOP("V-Pop", null, "vietnam pop", "son tung mtp den vau mono hoang thuy linh", "Vietnamese Hits"),
-  KPOP("K-Pop", null, "kpop", "blackpink bts aespa newjeans jungkook", "K-Pop Rising"),
-  PHONK("Phonk", "Phonk", "phonk", "kordhell dvrst interworld hensonn phonk", "Bass & Drift"),
-  DRIFT_PHONK("Drift Phonk", null, "drift phonk", "dvrst sxmpra pharmacyst drift phonk", "High-BPM Street"),
-  BRAZILIAN_PHONK("Brazilian Phonk", null, "brazilian phonk", "brazilian phonk bibi babydoll dj", "Baile Distortion"),
-  FUNK("Funk", "Funk", "funk", "daft punk bruno mars uptown funk", "Groove & Bounce"),
-  ELECTRO_FUNK("Electro Funk", null, "electro funk", "electro funk kaytranada chromeo", "Synth Basslines"),
-  BRAZILIAN_FUNK("Brazilian Funk", null, "brazilian funk", "anitta mc kevinho brazilian funk", "Mandelao & Baile"),
-  ELECTRONIC("EDM", "Electronic", "electronic", "calvin harris david guetta fred again martin garrix", "Club & Festival"),
-  SYNTHWAVE("Synthwave", null, "synthwave retrowave", "kavinsky the midnight synthwave", "Neon Midnight"),
-  LO_FI("Chill", "Lo-Fi", "lofi chill beats", "lofi chillhop sleep study", "Focus & Relax"),
-  ROCK("Rock", "Rock", "rock alt", "arctic monkeys imagine dragons linkin park", "Rock Anthems"),
+  ALL("All", null, "top hits 2025 official audio", "top hits", "Global Trending"),
+  TOP_CHARTS("Charts", null, "top global songs billboard hot 100 audio", "top hits 2025", "Global Top 50"),
+  POP("Pop", "Pop", "the weeknd billie eilish bruno mars taylor swift official audio", "the weeknd bruno mars taylor swift billie eilish", "Biggest Pop Hits"),
+  HIP_HOP("Hip-Hop", "Hip-Hop/Rap", "kendrick lamar travis scott drake metro boomin audio", "kendrick lamar drake travis scott metro boomin", "Rap & Trap"),
+  VPOP("V-Pop", null, "son tung mtp den vau mono tlinh nhac tre hay nhat", "son tung mtp den vau mono hoang thuy linh", "Vietnamese Hits"),
+  KPOP("K-Pop", null, "blackpink aespa newjeans jungkook bts official audio", "blackpink bts aespa newjeans jungkook", "K-Pop Rising"),
+  PHONK("Phonk", "Phonk", "kordhell dvrst interworld hensonn phonk audio", "kordhell dvrst interworld hensonn phonk", "Bass & Drift"),
+  DRIFT_PHONK("Drift Phonk", null, "dvrst sxmpra pharmacyst drift phonk", "dvrst sxmpra pharmacyst drift phonk", "High-BPM Street"),
+  BRAZILIAN_PHONK("Brazilian Phonk", null, "brazilian phonk bibi fogosa montage", "brazilian phonk bibi babydoll dj", "Baile Distortion"),
+  FUNK("Funk", "Funk", "daft punk bruno mars mark ronson funk audio", "daft punk bruno mars uptown funk", "Groove & Bounce"),
+  ELECTRO_FUNK("Electro Funk", null, "electro funk kaytranada chromeo audio", "electro funk kaytranada chromeo", "Synth Basslines"),
+  BRAZILIAN_FUNK("Brazilian Funk", null, "brazilian funk anitta funk carioca", "anitta mc kevinho brazilian funk", "Mandelao & Baile"),
+  ELECTRONIC("EDM", "Electronic", "calvin harris david guetta martin garrix alan walker audio", "calvin harris david guetta fred again martin garrix", "Club & Festival"),
+  SYNTHWAVE("Synthwave", null, "kavinsky the midnight synthwave audio", "kavinsky the midnight synthwave", "Neon Midnight"),
+  LO_FI("Chill", "Lo-Fi", "lofi chill beats study relax music", "lofi chillhop sleep study", "Focus & Relax"),
+  ROCK("Rock", "Rock", "linkin park imagine dragons arctic monkeys audio", "arctic monkeys imagine dragons linkin park", "Rock Anthems"),
 }
 
 data class FavoriteTrack(

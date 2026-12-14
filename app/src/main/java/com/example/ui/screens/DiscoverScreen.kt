@@ -184,14 +184,14 @@ fun DiscoverScreen(
                 .clip(RoundedCornerShape(50))
                 .clickable {
                   val next =
-                    if (musicSource == MusicSource.TOP_HITS) MusicSource.FULL_INDIE
+                    if (musicSource == MusicSource.TOP_HITS) MusicSource.YOUTUBE_MUSIC
                     else MusicSource.TOP_HITS
                   onSelectSource(next)
                 }
                 .testTag("toggle_music_source_button"),
           ) {
             Text(
-              text = if (musicSource == MusicSource.TOP_HITS) "Top Hits" else "Full Indie",
+              text = musicSource.label,
               style = MaterialTheme.typography.labelMedium,
               color = AcidLime,
               modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),

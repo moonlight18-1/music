@@ -316,30 +316,19 @@ fun TrackRow(
           overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(3.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          if (track.isPreviewTrack) {
-            Surface(
-              shape = RoundedCornerShape(3.dp),
-              color = ElevatedGraphite,
-            ) {
-              Text(
-                text = "30s",
-                style = MaterialTheme.typography.labelSmall,
-                color = MutedSlate,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-              )
-            }
-            Spacer(Modifier.width(6.dp))
+        val subtitle =
+          if (track.durationSeconds > 0) {
+            "${track.artistName} • ${formatDuration(track.durationSeconds)}"
+          } else {
+            track.artistName
           }
-          Text(
-            text = track.artistName,
-            style = MaterialTheme.typography.bodySmall,
-            color = MutedSlate,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-          )
-        }
+        Text(
+          text = subtitle,
+          style = MaterialTheme.typography.bodySmall,
+          color = MutedSlate,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
 
       Spacer(Modifier.width(4.dp))

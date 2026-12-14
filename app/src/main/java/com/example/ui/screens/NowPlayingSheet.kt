@@ -208,7 +208,7 @@ fun NowPlayingSheet(
           modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
         ) {
           Text(
-            text = if (track.isPreviewTrack) "PLAYING 30S PREVIEW" else "PLAYING FULL TRACK",
+            text = if (track.isPreviewTrack) "30S FALLBACK PREVIEW" else "PLAYING FULL TRACK",
             style = MaterialTheme.typography.labelSmall,
             color = MutedSlate,
           )
@@ -434,12 +434,18 @@ fun NowPlayingSheet(
               )
             }
           }
+          val sourceLabel =
+            when {
+              track.isPreviewTrack -> "30s Preview Fallback"
+              track.id.startsWith("dz_") -> "Top Charts • Full Audio"
+              else -> "YT Music • Full Audio"
+            }
           Surface(
             shape = RoundedCornerShape(50),
             color = ElevatedGraphite.copy(alpha = 0.7f),
           ) {
             Text(
-              text = if (track.isPreviewTrack) "Top Hits • 30s Preview" else "Indie • Full Track",
+              text = sourceLabel,
               style = MaterialTheme.typography.labelSmall,
               color = if (track.isPreviewTrack) MutedSlate else AcidLime,
               modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),

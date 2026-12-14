@@ -25,8 +25,21 @@ class PlaybackService : MediaSessionService() {
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
         .build()
 
+    val dataSourceFactory =
+      androidx.media3.datasource.DefaultHttpDataSource.Factory()
+        .setAllowCrossProtocolRedirects(true)
+        .setConnectTimeoutMs(15_000)
+        .setReadTimeoutMs(25_000)
+        .setUserAgent(
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+
     val player =
       ExoPlayer.Builder(this)
+        .setMediaSourceFactory(
+          androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this)
+            .setDataSourceFactory(dataSourceFactory)
+        )
         .setAudioAttributes(audioAttributes, true)
         .setHandleAudioBecomingNoisy(true)
         .build()
